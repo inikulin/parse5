@@ -10,6 +10,17 @@ import {
     WritableStreamStub,
 } from 'parse5-test-utils/utils/common.js';
 
+it('replaces every NUL in a foreign character token', async () => {
+    const parser = new SAXParser();
+    let text = '';
+    parser.on('text', (token) => {
+        text += token.text;
+    });
+    parser.end('<svg>\0\0\0</svg>');
+    await finished(parser);
+    assert.equal(text, '\uFFFD'.repeat(3));
+});
+
 function sanitizeForComparison(str: string): string {
     return removeNewLines(str).replace(/\s/g, '').replace(/'/g, '"').toLowerCase();
 }
@@ -219,8 +230,8 @@ it('adds no replacement character after flushed null characters in foreign conte
     parser.write(`<svg>${'\0'.repeat(70_000)}`);
     parser.end('x');
     await finished(parser);
-    // The null-character token becomes one replacement character; the empty token that follows the flush adds none.
-    assert.equal(actual, '\uFFFDx');
+    // Each null character becomes a replacement character; the empty token that follows the flush adds none.
+    assert.equal(actual, `${'\uFFFD'.repeat(70_000)}x`);
 });
 
 it.each([
