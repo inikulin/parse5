@@ -714,9 +714,12 @@ export class Tokenizer {
         this.currentToken = null;
 
         if (ct.location) {
+            // The token includes the current character (`>`), unless it was ended by EOF.
+            const size = Number(this.preprocessor.pos < this.preprocessor.html.length);
+
             ct.location.endLine = this.preprocessor.line;
-            ct.location.endCol = this.preprocessor.col + 1;
-            ct.location.endOffset = this.preprocessor.offset + 1;
+            ct.location.endCol = this.preprocessor.col + size;
+            ct.location.endOffset = this.preprocessor.offset + size;
         }
 
         this.currentLocation = this.getCurrentLocation(-1);
