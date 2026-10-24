@@ -603,14 +603,20 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @protected */
     _setEndLocation(element: T['element'], closingToken: Token): void {
-        if (this.treeAdapter.getNodeSourceCodeLocation(element) && closingToken.location) {
+        const loc = this.treeAdapter.getNodeSourceCodeLocation(element);
+
+        if (loc && closingToken.location) {
             const ctLoc = closingToken.location;
             const tn = this.treeAdapter.getTagName(element);
+            const isEndTag = closingToken.type === TokenType.END_TAG && tn === closingToken.tagName;
+
+            // Keep the end if the element is popped by its own start tag, or by another token once its end tag is set.
+            if (ctLoc.startOffset === loc.startOffset || (loc.endTag && !isEndTag)) return;
 
             const endLoc: Partial<ElementLocation> =
                 // NOTE: For cases like <p> <p> </p> - First 'p' closes without a closing
                 // tag and for cases like <td> <p> </td> - 'p' closes without a closing tag.
-                closingToken.type === TokenType.END_TAG && tn === closingToken.tagName
+                isEndTag
                     ? {
                           endTag: { ...ctLoc },
                           endLine: ctLoc.endLine,
