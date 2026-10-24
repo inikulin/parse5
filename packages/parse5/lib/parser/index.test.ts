@@ -218,6 +218,11 @@ describe('parser', () => {
     });
 
     // TODO: upstream to html5lib-tests
+    it('replaces every NUL in foreign content', () => {
+        expect(serialize(parseFragment('<svg>\0\0\0</svg>'))).toBe(`<svg>${'\uFFFD'.repeat(3)}</svg>`);
+    });
+
+    // TODO: upstream to html5lib-tests
     it.each([
         // Adoption agency: `<search>` becomes the furthest block.
         ['<a><search>x</a>y', '<a></a><search><a>x</a>y</search>'],
