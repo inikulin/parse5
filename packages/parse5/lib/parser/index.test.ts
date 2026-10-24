@@ -170,6 +170,13 @@ describe('parser', () => {
         expect(onParseError).not.toHaveBeenCalled();
     });
 
+    // TODO: upstream to html5lib-tests
+    it('unmatched table section end tag does not close the row', () => {
+        expect(serialize(parseFragment('<table><tr><td>a</td></tfoot><td>b'))).toBe(
+            '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>',
+        );
+    });
+
     it('Regression - numeric character reference for CR treated as whitespace (GH-1828)', () => {
         const bodyText = (html: string): string => {
             const document = parse(html);

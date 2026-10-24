@@ -3299,7 +3299,7 @@ function endTagInRow<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken
         case $.TBODY:
         case $.TFOOT:
         case $.THEAD: {
-            if (p.openElements.hasInTableScope(token.tagID) || p.openElements.hasInTableScope($.TR)) {
+            if (p.openElements.hasInTableScope(token.tagID) && p.openElements.hasInTableScope($.TR)) {
                 p.openElements.clearBackToTableRowContext();
                 p.openElements.pop();
                 p.insertionMode = InsertionMode.IN_TABLE_BODY;
