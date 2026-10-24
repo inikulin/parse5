@@ -78,8 +78,7 @@ for (const key of [
 KEY_CLASSES[$.OL] |= LIST_ITEM_SCOPE;
 KEY_CLASSES[$.UL] |= LIST_ITEM_SCOPE;
 KEY_CLASSES[$.BUTTON] |= BUTTON_SCOPE;
-KEY_CLASSES[$.TABLE] |= TABLE_SCOPE;
-KEY_CLASSES[$.HTML] |= TABLE_SCOPE;
+for (const key of TABLE_CONTEXT) KEY_CLASSES[key] |= TABLE_SCOPE;
 
 // The adoption agency and the reconstruction look up formatting elements by element.
 const FORMATTING_TAGS = new Uint8Array(NAME_KEYS);
@@ -667,7 +666,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
                 break;
             }
             case TABLE_SCOPE: {
-                boundary = Math.max(this.keyTops[$.TABLE], this.keyTops[$.HTML]);
+                boundary = this.indexOfTopmostOf(TABLE_CONTEXT);
                 return target === -1 ? boundary === -1 : target >= boundary;
             }
             default:

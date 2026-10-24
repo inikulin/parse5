@@ -238,6 +238,17 @@ describe('parser', () => {
         expect(serialize(parse(input))).toBe(`<html><head></head><body>${expectedBody}</body></html>`);
     });
 
+    // TODO: upstream to html5lib-tests
+    it.each([0, 64])('template is a table scope boundary behind %i elements', (depth) => {
+        const open = '<x-y>'.repeat(depth);
+        const fragment = parseFragment(`${open}<table><td><template><tr></table>X`);
+
+        assert.strictEqual(
+            serialize(fragment),
+            `${open}<table><tbody><tr><td><template><tr></tr>X</template></td></tr></tbody></table>${'</x-y>'.repeat(depth)}`,
+        );
+    });
+
     describe('Tree adapters', () => {
         it('should provide element creation context', () => {
             const contexts = new Map<string, ElementCreationContext<DefaultTreeAdapterMap>>();

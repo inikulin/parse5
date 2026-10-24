@@ -495,6 +495,10 @@ generateTestsForEachTreeAdapter('open-element-stack', (treeAdapter) => {
 
         stack.push(createElement(TN.TABLE), $.TABLE);
         assert.ok(!stack.hasInTableScope($.P));
+
+        stack.push(createElement(TN.TR), $.TR);
+        stack.push(createElement(TN.TEMPLATE), $.TEMPLATE);
+        assert.ok(!stack.hasInTableScope($.TR));
     });
 
     it('Has table body context in table scope', () => {
@@ -515,6 +519,9 @@ generateTestsForEachTreeAdapter('open-element-stack', (treeAdapter) => {
 
         stack.push(createElement(TN.TFOOT), $.TFOOT);
         assert.ok(stack.hasTableBodyContextInTableScope());
+
+        stack.push(createElement(TN.TEMPLATE), $.TEMPLATE);
+        assert.ok(!stack.hasTableBodyContextInTableScope());
     });
 
     it('Has element in select scope', () => {
