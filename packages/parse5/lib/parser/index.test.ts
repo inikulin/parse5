@@ -164,6 +164,16 @@ describe('parser', () => {
         expect(serialize(parseFragment(input))).toBe(expected);
     });
 
+    // TODO: upstream to html5lib-tests
+    it('</form> is ignored if the form element pointer is not in scope', () => {
+        // The pointer is `<form id=b>`, which is not on the stack anymore. `<form id=a>` being in scope is irrelevant.
+        const document = parse('<form id=a><table></form><form id=b></table><p>x</form>y');
+
+        expect(serialize(document)).toBe(
+            '<html><head></head><body><form id="a"><table><form id="b"></form></table><p>xy</p></form></body></html>',
+        );
+    });
+
     it('Regression - CRLF inside </noscript> (GH-710)', () => {
         const onParseError = vi.fn<ParserErrorHandler>();
         parse('<!doctype html><noscript>foo</noscript\r\n>', { onParseError });
