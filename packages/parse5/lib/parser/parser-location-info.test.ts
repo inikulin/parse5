@@ -266,6 +266,26 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.strictEqual(htmlLocation.endOffset, html.length);
         assert.strictEqual(bodyLocation.endOffset, html.length);
     });
+
+    it('Should keep the end of <head> when it is re-opened for an element after </head>', () => {
+        const html = '<head></head>\n<script></script>';
+        const document = parse(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const head = treeAdapter.getChildNodes(treeAdapter.getChildNodes(document)[0])[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(head);
+
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<head></head>');
+    });
+
+    it('Should end a <form> in a table after its start tag', () => {
+        const html = '<table><form action="x"><tr>';
+        const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const form = treeAdapter.getChildNodes(treeAdapter.getChildNodes(fragment)[0])[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(form);
+
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<form action="x">');
+    });
 });
 
 describe('location-info-parser', () => {
