@@ -219,3 +219,34 @@ it('Location Info (Tokenizer) - text before a tag that is dropped at EOF', () =>
         assert.deepStrictEqual(endOffsets, [textEnd]);
     }
 });
+
+it('Location Info (Tokenizer) - comment and doctype that are ended by EOF', () => {
+    for (const html of ['<!-- comment', '<!-- comment\n', '<!bogus comment', '<!DOCTYPE html', '<!DOCTYPE html\n']) {
+        const locations: (Location | null)[] = [];
+        const onToken = ({ location }: { location: Location | null }): void => {
+            locations.push(location);
+        };
+        const tokenizer = new Tokenizer(
+            { sourceCodeLocationInfo: true },
+            {
+                onComment: onToken,
+                onDoctype: onToken,
+                onStartTag: noop,
+                onEndTag: noop,
+                onEof: onToken,
+                onCharacter: noop,
+                onNullCharacter: noop,
+                onWhitespaceCharacter: noop,
+            },
+        );
+
+        tokenizer.write(html, true);
+
+        const [token, eof] = locations;
+
+        assert.strictEqual(locations.length, 2);
+        assert.strictEqual(token?.endOffset, html.length);
+        assert.strictEqual(token?.endLine, eof?.startLine);
+        assert.strictEqual(token?.endCol, eof?.startCol);
+    }
+});
