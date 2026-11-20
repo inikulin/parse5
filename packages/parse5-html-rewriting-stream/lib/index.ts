@@ -111,7 +111,9 @@ export class RewritingStream extends SAXParser {
 
     // Emitter API
     protected override _emitToken(eventName: string, token: SaxToken): void {
-        this.emit(eventName, token, this._getRawHtml(token.sourceCodeLocation!));
+        const rawHtml = this._getRawHtml(token.sourceCodeLocation!);
+        // A listener may keep `rawHtml`: copy it, so that it does not keep the input it was sliced from alive.
+        this.emit(eventName, token, rawHtml.length < 13 ? rawHtml : ` ${rawHtml}`.slice(1));
     }
 
     /** Emits a serialized document type token into the output stream. */
