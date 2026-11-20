@@ -44,6 +44,10 @@ it.each([
     ['tables, rows and cells', deep('span') + '<table><tr><td></table>'.repeat(n)],
     ['table end tag in a select', `<table><caption><table><tr><td>${deep('div')}<select>${'</caption>'.repeat(n)}`],
     ['body end tag', deep('div') + '</body>x'.repeat(n)],
+    [
+        'form end tags after forms in tables',
+        `${deep('div')}<form><table></form></table>${'<table><form></table></form>'.repeat(n)}`,
+    ],
     ['adoption agency', `<b>${'<span><div>'.repeat(2 * n)}${'</b>'.repeat(2 * n)}`],
     [
         'adoption agency on alternating formatting elements',
