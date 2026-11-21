@@ -137,6 +137,22 @@ describe('parser', () => {
         });
     });
 
+    // Each pair in both orders: `href` beats `xlink:href`; other pairs, such as `title`, keep the later attribute.
+    it.each([
+        ['href="a"', 'xlink:href="b"', 'href="a"', 'href="a"'],
+        ['title="a"', 'xlink:title="b"', 'xlink:title="b"', 'title="a"'],
+    ])('htmlparser2 adapter resolves `%s` and `%s`', (plain, prefixed, plainFirst, prefixedFirst) => {
+        const options = { treeAdapter: treeAdapters.htmlparser2 };
+        for (const [attrs, kept] of [
+            [`${plain} ${prefixed}`, plainFirst],
+            [`${prefixed} ${plain}`, prefixedFirst],
+        ]) {
+            const fragment = parseFragment(`<svg><a ${attrs}></a></svg>`, options);
+
+            expect(serialize(fragment, options)).toBe(`<svg><a ${kept}></a></svg>`);
+        }
+    });
+
     it('Regression - DOCTYPE empty fields (GH-236)', () => {
         const document = parse('<!DOCTYPE>');
         const doctype = document.childNodes[0];

@@ -79,6 +79,9 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
         for (let i = 0; i < attrs.length; i++) {
             const attrName = attrs[i].name;
 
+            // Keyed by local name: keep `href` over `xlink:href` (SVG 2). Any other pair keeps the later attribute.
+            if (attrs[i].prefix === 'xlink' && attrName === 'href' && attrName in attribs) continue;
+
             attribs[attrName] = attrs[i].value;
             attribsNamespace[attrName] = attrs[i].namespace;
             attribsPrefix[attrName] = attrs[i].prefix;
