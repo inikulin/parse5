@@ -1,0 +1,103 @@
+test/utils/generate-tokenization-tests.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 178-179
+packages/parse5/lib/parser/index.ts
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 714
+test/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-13
+packages/parse5/lib/parser/index.test.ts
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 83,101,109,117,392-394
+packages/parse5-sax-parser/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-10
+tsconfig.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 2,5-7,9,13
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 4,8,10-12,15-16
+packages/parse5-htmlparser2-tree-adapter/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-9
+packages/parse5/lib/tokenizer/index.ts
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 627
+packages/parse5/lib/tree-adapters/adopt-attributes.test.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 47
+.gitignore
+  s_7ba4ba1ef026a3::t_18c346277ab14c 8
+packages/parse5-htmlparser2-tree-adapter/lib/index.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 76-77,89-90
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 75
+package.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 24,26,42-43,46
+  s_7ba4ba1ef026a3::t_001994221ed0ce 27,37
+  s_7ba4ba1ef026a3::t_265f8572c3a795 15-17
+packages/parse5-html-rewriting-stream/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-11
+packages/parse5-plain-text-conversion-stream/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-9
+packages/parse5/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-9
+scripts/smoke-test.js
+  s_7ba4ba1ef026a3::t_001994221ed0ce 32-34,89-90,92
+  s_7ba4ba1ef026a3::t_18c346277ab14c 103
+packages/parse5/lib/parser/integration-point.test.ts
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 2-10,50
+oxfmt.config.ts
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-11
+packages/parse5/lib/index.ts
+  s_7ba4ba1ef026a3::t_18c346277ab14c 8
+tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-18
+typedoc.json
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 8-9
+packages/parse5-parser-stream/test/scripting.test.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 9-11,29
+packages/parse5-sax-parser/lib/index.ts
+  s_7ba4ba1ef026a3::t_18c346277ab14c 299
+packages/parse5-sax-parser/test/sax-parser.test.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 3
+  s_7ba4ba1ef026a3::t_7363b0448c5723 75,77
+oxlint.config.ts
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 1,9,12-20,22-43,46-67,69-194,196-197,218-221,224-260
+  s_7ba4ba1ef026a3::t_18c346277ab14c 2-8,10-11,21,195,261
+  s_7ba4ba1ef026a3::t_001994221ed0ce 44-45,68,214-217,222-223
+  s_7ba4ba1ef026a3::t_2715662307b972 198-213
+packages/parse5-html-rewriting-stream/lib/index.ts
+  s_7ba4ba1ef026a3::t_18c346277ab14c 187
+packages/parse5-parser-stream/tsconfig.build.json
+  s_7ba4ba1ef026a3::t_18c346277ab14c 1-10
+packages/parse5/lib/tree-adapters/adopt-nodes.test.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 43
+packages/parse5-parser-stream/lib/index.ts
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 124
+  s_7ba4ba1ef026a3::t_18c346277ab14c 170
+.github/dependabot.yml
+  s_7ba4ba1ef026a3::t_001994221ed0ce 9-14
+packages/parse5/lib/parser/formatting-element-list.test.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 347,367
+  s_7ba4ba1ef026a3::t_cf50455a2aee35 5,47
+  s_7ba4ba1ef026a3::t_93ab85c23ae495 4
+packages/parse5-sax-parser/test/parser-feedback-simulator.test.ts
+  s_7ba4ba1ef026a3::t_001994221ed0ce 15-17
+package-lock.json
+  s_51859c924ef265::t_91ec7ef0008f99 18-20,163-166,180-183,197-200,214-217,231-234,248-251,265-285,302-305,322-325,342-345,347,362-365,367,371,382-385,387,391,402-405,407,410-412,416,422-425,427,430-432,436,442-445,447,453,459-465,468-473,476-482,484-490,493-499,501-507,510-516,518-522,524-530,533-536,538-544,546-550,552-558,560-564,566-572,574-578,580-586,588-592,594-600,602-608,611-617,620-623,625,628-634,637-640,642,645-651,654-657,659,662-668,671-674,676,679-685,688-691,693,696-702,705-708,710,713-719,721-723,725-728,730,733-739,741-743,745-748,750,753-759,761-763,765-768,770,773-779,781-788,790,793-799,801-803,805-808,810,813-819,821-823,825-828,830,833-839,841-848,850,853-859,861-863,865-870,873-879,882-885,887,890-896,899-902,904,907-913,916-919,921,924-930,933-938,941,945-947,950-954,956,959,963-965,967-974,977,981-983,985-990,992,995,999-1001,1003-1010,1013,1017-1019,1022-1026,1028,1031,1035-1037,1040-1046,1049,1053-1055,1057-1065,1067,1070,1074-1076,1078-1086,1088,1091,1095-1097,1099-1101,1103-1107,1109,1112,1116-1118,1120-1121,1124-1128,1130,1133,1137-1139,1141-1143,1145-1151,1154,1158-1160,1162-1163,1165-1173,1175,1179-1181,1184-1188,1190,1211,1215-1217,1219-1222,1224-1229,1233-1236,1238-1242,1244,1247,1251-1326,1330-1331,1334-1337,1339,1341,1346,1348-1351,1354,1357-1360,1362,1364,1367-1373,1379-1380,1384-1391,1397,1402-1405,1407,1409,1412,1417,1419,1422,1426-1427,1432,1435,1441-1442,1444,1448-1460,1463,1469-1470,1473-1476,1478-1479,1481-1482,1485-1488,1491,1494-1509,1511-1513,1516,1523-1525,1528-1531,1534,1537-1540,1542,1544,1547,1550-1553,1555,1557,1560-1564,1566-1569,1572,1574,1577-1580,1583,1586-1595,1597,1600-1603,1605,1608,1611-1612,1615-1619,1621,1624,1627-1630,1632,2184-2193,2195,2197-2200,2203-2243,2246-2249,2251-2253,2256,2259-2292,2295-2298,2300-2302,2304-2310,2350-2351,2494-2497,2501,2504-2507,2511,2932,2935-2947,2992-3299,3637,3640,3646-3648,3651-3660,3663,3666-3670,3672-3675,3982-3985,3988-4040,4043-4048,4113-4114,4200-4205
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7435ca878364cfeacbbffe428f4c4d9062708545",
+  "prompts": {},
+  "sessions": {
+    "s_51859c924ef265": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7774c80e-963b-48eb-a5c5-56abab76a282",
+        "model": "unknown"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_7ba4ba1ef026a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a203e7-f77e-79f3-a278-4c6f7f2d6407",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
