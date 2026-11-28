@@ -1,0 +1,21 @@
+packages/parse5/lib/parser/index.ts
+  s_40780765ff5887::t_94181b8e87c3dc 1540-1541
+packages/parse5-parser-stream/lib/index.ts
+  s_40780765ff5887::t_94181b8e87c3dc 121
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "49fddb9cd35bce03b403ab7771393043a88f0c0e",
+  "prompts": {},
+  "sessions": {
+    "s_40780765ff5887": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a204e0-290e-74a1-9515-91a330e7ee54",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
