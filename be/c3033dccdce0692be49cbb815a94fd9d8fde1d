@@ -1,0 +1,47 @@
+eslint.config.js
+  s_515ea1aaf840b1::t_7e6b2e1428768c 64
+packages/parse5-html-rewriting-stream/lib/index.ts
+  s_515ea1aaf840b1::t_0c870ca0d0850d 67,71
+packages/parse5-parser-stream/lib/index.ts
+  s_515ea1aaf840b1::t_ee048496ced3f7 29,76,110,122
+packages/parse5-plain-text-conversion-stream/lib/index.ts
+  s_515ea1aaf840b1::t_ce54f639d4df66 28
+packages/parse5-sax-parser/lib/dev-null-stream.ts
+  s_515ea1aaf840b1::t_3d1831c4e2ca4b 4
+packages/parse5-sax-parser/lib/index.ts
+  s_515ea1aaf840b1::t_b8e0e5f541b9e3 54,72,84,132,159,164,169,175,188,199,212
+packages/parse5-sax-parser/lib/parser-feedback-simulator.ts
+  s_515ea1aaf840b1::t_0cc919f0b03eef 32,41,56,71,77,83,89,142,248
+packages/parse5/lib/parser/formatting-element-list.ts
+  s_515ea1aaf840b1::t_f6aaf075e1ac4c 53-54,128,150,180,189,224,237,253,267
+packages/parse5/lib/parser/open-element-stack.ts
+  s_515ea1aaf840b1::t_e023bca38e8e28 124-126,128,130-131,133,154,158,167,180,185,307,318,338,359,381,386,393,432,439,461-466,539,543,552,557,561,565,572,576,580,584,591,636,641,645,652,703,709,715,721,727,733,739,763,773,783
+packages/parse5/lib/tokenizer/index.ts
+  s_515ea1aaf840b1::t_099fa6123b9026 239
+packages/parse5/lib/tokenizer/preprocessor.ts
+  s_515ea1aaf840b1::t_35509e6a290a36 33
+packages/parse5/lib/tokenizer/tokenizer-location-info.test.ts
+  s_515ea1aaf840b1::t_f3a4786690dbe7 16,39,42,45,48,51,54,57,60
+scripts/generate-parser-feedback-test/index.ts
+  s_515ea1aaf840b1::t_3854ac12aff42c 53,59,65,80,88,94,100
+test/utils/common.ts
+  s_515ea1aaf840b1::t_0164aa8b37998e 50,52,56
+test/utils/generate-tokenization-tests.ts
+  s_515ea1aaf840b1::t_6561737f9ef076 25,33,36,39,49,54,57,72,75,78
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "bec3033dccdce0692be49cbb815a94fd9d8fde1d",
+  "prompts": {},
+  "sessions": {
+    "s_515ea1aaf840b1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "aa8d0992-6fe7-4fa9-9232-9541652f58d2",
+        "model": "claude-mythos-5-2"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
