@@ -1,7 +1,7 @@
 packages/parse5/lib/parser/index.test.ts
   s_bbe9d84c77a48b::t_6e3d5e09d48491 139-146
 packages/parse5-htmlparser2-tree-adapter/lib/index.ts
-  s_bbe9d84c77a48b::t_eab6bbbdc9b27e 83-84
+  s_bbe9d84c77a48b::t_eab6bbbdc9b27e 83-84,84
   s_bbe9d84c77a48b::t_dc413ec7a927fe 82
 ---
 {
