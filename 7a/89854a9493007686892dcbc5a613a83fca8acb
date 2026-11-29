@@ -1,6 +1,6 @@
 packages/parse5/lib/parser/stack-complexity.test.ts
   s_7ace9f630f1af8::t_5c099a2ee79e0b 85
-  s_7ace9f630f1af8::t_dc87e1fc1001df 25-44,78-84
+  s_7ace9f630f1af8::t_dc87e1fc1001df 25-44,25-30,32-44,78-84
   s_4eda152b24242d::t_e9d9d87594b08c 2
 packages/parse5/lib/parser/index.ts
   s_7ace9f630f1af8::t_02460b7f75c905 1620
