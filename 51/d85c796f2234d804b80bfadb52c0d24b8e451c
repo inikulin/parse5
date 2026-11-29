@@ -1,0 +1,60 @@
+packages/parse5-sax-parser/lib/parser-feedback-simulator.ts
+  s_173ca9ea90a33e::t_8c3a00b06fa12c 184,203-204
+  s_613258d0f258d1::t_04ccf67ed8ba37 16,198-202
+  s_c32412aeef3b88::t_513e94ee888481 23-29,46-49,67,98-101,123-130,185,195-196,311-312,314
+  s_073a879a76defa::t_a2f98d8debca95 42-43,186-194,197,246,313
+  s_6990067f480e9a::t_fd3cf596d0616f 17-22,44-45,50-51,296,309
+packages/parse5-sax-parser/test/parser-feedback-simulator.test.ts
+  s_173ca9ea90a33e::t_a385da74258d1f 3,15-33,35-38,70-71,86,88-89
+  s_073a879a76defa::t_041436ced39eb2 39-41,72-79
+  s_c32412aeef3b88::t_2a4f1a7540cf73 80-85,90-103
+  s_613258d0f258d1::t_04ccf67ed8ba37 42-54,87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "51d85c796f2234d804b80bfadb52c0d24b8e451c",
+  "prompts": {},
+  "sessions": {
+    "s_073a879a76defa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d12e5023-7dd3-4bc8-9c93-e65ae22fca5b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_173ca9ea90a33e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "707c2ba5-c81c-46be-ad9b-127e1a683e6c",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_613258d0f258d1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "49d72e3c-32d4-414e-a466-f95e769dbd10",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_6990067f480e9a": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "86aa1983-2ce3-4d91-9d63-e8a1b73a8049",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_c32412aeef3b88": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "352259d8-6fbb-406d-8c78-4075c705ce6f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
