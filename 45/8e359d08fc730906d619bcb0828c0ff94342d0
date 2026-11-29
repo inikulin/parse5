@@ -1,0 +1,21 @@
+packages/parse5-sax-parser/lib/parser-feedback-simulator.ts
+  s_073a879a76defa::t_a2f98d8debca95 16-22,35-40,86,161-179,221,271,284,286-287
+packages/parse5-sax-parser/test/parser-feedback-simulator.test.ts
+  s_073a879a76defa::t_041436ced39eb2 3,15-33,35-54,70-84
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "458e359d08fc730906d619bcb0828c0ff94342d0",
+  "prompts": {},
+  "sessions": {
+    "s_073a879a76defa": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d12e5023-7dd3-4bc8-9c93-e65ae22fca5b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
