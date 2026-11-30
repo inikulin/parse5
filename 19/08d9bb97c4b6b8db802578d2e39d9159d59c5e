@@ -1,0 +1,18 @@
+packages/parse5-htmlparser2-tree-adapter/lib/index.ts
+  h_c09f8bd1046292 297-306
+packages/parse5/lib/parser/index.ts
+  h_c09f8bd1046292 59-60,594-611
+packages/parse5/lib/tree-adapters/adopt-nodes.test.ts
+  h_c09f8bd1046292 2,52,55,58-61,68,70,72-86,88-172
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "1908d9bb97c4b6b8db802578d2e39d9159d59c5e",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
