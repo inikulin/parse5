@@ -362,3 +362,13 @@ export const defaultTreeAdapter: TreeAdapter<DefaultTreeAdapterMap> = {
         node.sourceCodeLocation = { ...node.sourceCodeLocation, ...endLocation };
     },
 };
+
+const BUNDLED_TREE_ADAPTERS = Symbol.for('parse5.bundledTreeAdapters');
+const existingAdapters = (globalThis as Record<symbol, unknown>)[BUNDLED_TREE_ADAPTERS];
+
+if (existingAdapters instanceof WeakSet) {
+    existingAdapters.add(defaultTreeAdapter);
+} else if (Object.isExtensible(globalThis)) {
+    // Register by identity so another copy of parse5 recognizes this unmodified default adapter.
+    Object.defineProperty(globalThis, BUNDLED_TREE_ADAPTERS, { value: new WeakSet<object>([defaultTreeAdapter]) });
+}

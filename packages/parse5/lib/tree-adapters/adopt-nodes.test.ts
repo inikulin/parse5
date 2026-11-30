@@ -1,5 +1,5 @@
-import { it, expect } from 'vitest';
-import { Parser, parse, html, type TreeAdapter, type TreeAdapterTypeMap } from 'parse5';
+import { it, expect, vi } from 'vitest';
+import { Parser, html, type TreeAdapter, type TreeAdapterTypeMap } from 'parse5';
 import { treeAdapters } from 'parse5-test-utils/utils/common.js';
 
 const adapters = Object.entries(treeAdapters) as unknown as [string, TreeAdapter][];
@@ -55,36 +55,144 @@ it.each(adapters)('moves a fragment out of its root without shifting the childre
     const counts = { reads: 0, writes: 0 };
     const parser = Parser.getFragmentParser(null, { treeAdapter });
 
-    parser.tokenizer.write('<a></a>'.repeat(n), true);
+    parser.tokenizer.write('<a></a><b></b>'.repeat(n / 2), true);
     countIndexAccess(treeAdapter.getFirstChild(parser.document), counts);
     const fragment = parser.getFragment();
+    const children = treeAdapter.getChildNodes(fragment);
 
     // One copy, one last-child check and one removal per child; a search from the front would read n²/2 entries.
-    expect(treeAdapter.getChildNodes(fragment)).toHaveLength(n);
+    expect(children).toHaveLength(n);
+    expect(children.slice(0, 2).map((child) => treeAdapter.getTagName(child))).toEqual(['a', 'b']);
     expect(counts.reads).toBeLessThan(8 * n);
     expect(counts.writes).toBe(0);
 });
 
 it.each(adapters)("moves the furthest block's children without shifting them (%s)", (_name, treeAdapter) => {
     const counts = { reads: 0, writes: 0 };
-    const adapter: TreeAdapter = {
-        ...treeAdapter,
-        createElement(tagName, namespaceURI, attrs): TreeAdapterTypeMap['element'] {
-            const element = treeAdapter.createElement(tagName, namespaceURI, attrs);
+    const parser = new Parser({ treeAdapter });
 
-            if (tagName === 'div') countIndexAccess(element, counts);
+    parser.tokenizer.write(`<a><div>${'<span></span>'.repeat(n)}`, false);
 
-            return element;
-        },
-    };
-    const document = parse(`<a><div>${'<span></span>'.repeat(n)}</a>`, { treeAdapter: adapter });
-    const body = adapter.getChildNodes(adapter.getChildNodes(document)[0])[1];
-    const div = adapter.getChildNodes(body)[1];
-    const newAnchor = adapter.getChildNodes(div)[0];
+    const body = treeAdapter.getChildNodes(treeAdapter.getChildNodes(parser.document)[0])[1];
+    const anchor = treeAdapter.getChildNodes(body)[0];
+    const div = treeAdapter.getChildNodes(anchor)[0];
 
-    // The spans are appended to the div while parsing; the adoption agency moves them into the new <a>, which it then
-    // appends to the div.
-    expect(adapter.getChildNodes(newAnchor)).toHaveLength(n);
+    countIndexAccess(div, counts);
+    parser.tokenizer.write('</a>', true);
+
+    const newAnchor = treeAdapter.getChildNodes(div)[0];
+
+    // Closing <a> moves the spans from the div into the new <a> and appends that <a> to the div.
+    expect(treeAdapter.getChildNodes(newAnchor)).toHaveLength(n);
     expect(counts.reads).toBeLessThan(8 * n);
-    expect(counts.writes).toBe(n + 1);
+    expect(counts.writes).toBe(1);
+});
+
+const customAdapters: [
+    string,
+    TreeAdapter,
+    (base: TreeAdapter, events: string[], isAdopting: () => boolean) => TreeAdapter,
+    string[],
+][] = [
+    [
+        'custom proxy',
+        treeAdapters.default as unknown as TreeAdapter,
+        (base, events, isAdopting) =>
+            new Proxy(base, {
+                get(target, property, receiver): unknown {
+                    if (isAdopting() && (typeof property === 'symbol' || !(property in target))) {
+                        events.push(`get:${String(property)}`);
+                    }
+
+                    return Reflect.get(target, property, receiver);
+                },
+            }),
+        [],
+    ],
+    [
+        'default copy',
+        treeAdapters.default as unknown as TreeAdapter,
+        (base, events, isAdopting) => ({
+            ...base,
+            getChildNodes(node) {
+                if (isAdopting()) events.push('getChildNodes');
+
+                return base.getChildNodes(node);
+            },
+            detachNode(node) {
+                if (isAdopting()) events.push(`detach:${base.getTagName(node)}`);
+
+                base.detachNode(node);
+            },
+            appendChild(parentNode, newNode) {
+                if (isAdopting()) events.push(`append:${base.getTagName(newNode)}`);
+
+                base.appendChild(parentNode, newNode);
+            },
+        }),
+        ['detach:a', 'append:a', 'detach:b', 'append:b'],
+    ],
+    ['htmlparser2 spread copy', treeAdapters.htmlparser2 as unknown as TreeAdapter, (base) => ({ ...base }), []],
+];
+
+it.each(customAdapters)(
+    'moves children forward and preserves overrides (%s)',
+    (_name, base, createAdapter, expectedEvents) => {
+        const events: string[] = [];
+        const counts = { reads: 0, writes: 0 };
+        let isAdopting = false;
+
+        const treeAdapter = createAdapter(base, events, () => isAdopting);
+        const parser = Parser.getFragmentParser(null, { treeAdapter });
+
+        parser.tokenizer.write('<a></a><b></b>', true);
+        const donor = base.getFirstChild(parser.document);
+        countIndexAccess(donor, counts);
+        isAdopting = true;
+        const fragment = parser.getFragment();
+        isAdopting = false;
+
+        expect(events).toEqual(expectedEvents);
+        // Forward detachment splices from index 0 and shifts the remaining child; reverse detachment does 0 writes.
+        expect(counts.writes).toBe(1);
+        expect(base.getChildNodes(fragment).map((child) => base.getTagName(child))).toEqual(['a', 'b']);
+    },
+);
+
+it('moves a fragment without shifting for another copy of defaultTreeAdapter', async () => {
+    vi.resetModules();
+    const otherParse5 = await import('parse5');
+    const otherDefault = otherParse5.defaultTreeAdapter as unknown as TreeAdapter;
+
+    expect(otherDefault).not.toBe(treeAdapters.default);
+
+    for (const [ParserClass, treeAdapter] of [
+        [Parser, otherDefault],
+        [otherParse5.Parser, treeAdapters.default as unknown as TreeAdapter],
+    ] as const) {
+        const counts = { reads: 0, writes: 0 };
+        const parser = ParserClass.getFragmentParser(null, { treeAdapter });
+
+        parser.tokenizer.write('<a></a><b></b>'.repeat(n / 2), true);
+        countIndexAccess(treeAdapter.getFirstChild(parser.document), counts);
+        const fragment = parser.getFragment();
+
+        expect(treeAdapter.getChildNodes(fragment)).toHaveLength(n);
+        expect(counts.reads).toBeLessThan(8 * n);
+        expect(counts.writes).toBe(0);
+    }
+
+    const spreadCounts = { reads: 0, writes: 0 };
+    const spreadParser = Parser.getFragmentParser(null, { treeAdapter: { ...otherDefault } });
+
+    spreadParser.tokenizer.write('<a></a><b></b>', true);
+    countIndexAccess(otherDefault.getFirstChild(spreadParser.document), spreadCounts);
+    const spreadFragment = spreadParser.getFragment();
+
+    // A spread copy of another copy's default adapter takes forward adoption (1 front-splice shift).
+    expect(spreadCounts.writes).toBe(1);
+    expect(otherDefault.getChildNodes(spreadFragment).map((child) => otherDefault.getTagName(child))).toEqual([
+        'a',
+        'b',
+    ]);
 });
