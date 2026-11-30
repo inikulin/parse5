@@ -26,6 +26,7 @@ class LocationInfoHandler implements TokenHandler {
         const chunk = this.htmlChunks[this.idx];
 
         assert.strictEqual(actual, chunk);
+        assert.strictEqual(location!.endOffset - location!.startOffset, chunk.length);
 
         //Line/col
         const line = getSubstringByLineCol(this.lines, location!);
@@ -159,6 +160,22 @@ it('Location Info (Tokenizer)', () => {
             lastStartTagName: '',
             inForeignNode: true,
             htmlChunks: ['<a>', '<![CDATA[ ', 'CDATA', ' ]]>', '<test>', ' <![CDATA[ ]]>\n'],
+        },
+        // Comments and doctypes that EOF ends.
+        {
+            initialMode: TokenizerMode.DATA,
+            lastStartTagName: '',
+            htmlChunks: ['text', '<!-- a comment that EOF ends'],
+        },
+        {
+            initialMode: TokenizerMode.DATA,
+            lastStartTagName: '',
+            htmlChunks: ['<! bogus comment\nthat EOF ends\n'],
+        },
+        {
+            initialMode: TokenizerMode.DATA,
+            lastStartTagName: '',
+            htmlChunks: ['\n', '<!DOCTYPE html'],
         },
     ];
 
