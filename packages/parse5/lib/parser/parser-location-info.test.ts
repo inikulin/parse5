@@ -258,6 +258,35 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.strictEqual(htmlLocation.endOffset, html.length);
         assert.strictEqual(bodyLocation.endOffset, html.length);
     });
+
+    it('Regression - a comment or doctype that EOF ends does not end after the input', () => {
+        const opts = {
+            treeAdapter,
+            sourceCodeLocationInfo: true,
+        };
+
+        const html = '<div>\n<!-- comment';
+        const fragment = parseFragment(html, opts);
+        const div = treeAdapter.getChildNodes(fragment)[0];
+        const comment = treeAdapter.getChildNodes(div)[1];
+
+        const divLocation = treeAdapter.getNodeSourceCodeLocation(div);
+        const commentLocation = treeAdapter.getNodeSourceCodeLocation(comment);
+
+        assert.ok(divLocation && commentLocation);
+        assert.strictEqual(html.substring(commentLocation.startOffset, commentLocation.endOffset), '<!-- comment');
+        assert.strictEqual(commentLocation.endLine, 2);
+        assert.strictEqual(commentLocation.endCol, 13);
+        assert.strictEqual(commentLocation.endOffset, divLocation.endOffset);
+
+        const doctypeHtml = '<!DOCTYPE html';
+        const doctype = treeAdapter.getChildNodes(parse(doctypeHtml, opts))[0];
+        const doctypeLocation = treeAdapter.getNodeSourceCodeLocation(doctype);
+
+        assert.ok(doctypeLocation);
+        assert.strictEqual(doctypeLocation.endOffset, doctypeHtml.length);
+        assert.strictEqual(doctypeLocation.endCol, doctypeHtml.length + 1);
+    });
 });
 
 describe('location-info-parser', () => {
