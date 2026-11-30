@@ -1,0 +1,25 @@
+packages/parse5/lib/tree-adapters/adopt-nodes.test.ts
+  s_25f21c1af96f13::t_1eb1c395b4efe4 100-111,116,120
+  s_25f21c1af96f13::t_125c4b7862c994 1-2,64,66-69,71-87,90-99,112-115,117-119,121-128
+packages/parse5/lib/parser/index.ts
+  s_25f21c1af96f13::t_1eb1c395b4efe4 149-150,159,625,628,632
+  s_25f21c1af96f13::t_eb3e723b659d9e 151,154-158,160-163,605-623
+packages/parse5-htmlparser2-tree-adapter/lib/index.ts
+  s_25f21c1af96f13::t_eb3e723b659d9e 1,297-299
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "2058e5b6809df2c44a2bd8a8951f81d6241ad57c",
+  "prompts": {},
+  "sessions": {
+    "s_25f21c1af96f13": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d9c-39bf-7642-9901-bc53753a9d93",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
