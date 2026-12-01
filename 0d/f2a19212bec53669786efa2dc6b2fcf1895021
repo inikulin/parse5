@@ -2,8 +2,8 @@ packages/parse5/lib/tokenizer/index.ts
   s_6990067f480e9a::t_b263a61ef11df2 212
   s_6990067f480e9a::t_d42ac553f84bb8 2243
 packages/parse5/lib/parser/index.test.ts
-  s_6990067f480e9a::t_62af4b313df23b 320-330
-  s_6990067f480e9a::t_b263a61ef11df2 14,227-247
+  s_6990067f480e9a::t_62af4b313df23b 320-330,320-321,324-330
+  s_6990067f480e9a::t_b263a61ef11df2 14,227-247,227-237,239-247
   s_37a2e28fe78d51::t_eda7804e994989 12
 packages/parse5/lib/parser/index.ts
   s_6990067f480e9a::t_67270b93b100e3 336-337,340
