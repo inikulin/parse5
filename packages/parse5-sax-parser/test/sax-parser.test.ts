@@ -290,3 +290,18 @@ it('only skips the first newline after pre, even when whitespace is flushed', as
     await finished(parser);
     assert.equal(text, `${' '.repeat(70_000)}\ntext`);
 });
+
+it.each([
+    ['a start tag', '<pre><b>\ntext</b></pre>'],
+    ['an end tag', '<pre></b>\ntext</pre>'],
+])('keeps a newline after pre when %s comes between them', async (_name, html) => {
+    const parser = new SAXParser();
+    let text = '';
+    parser.on('text', (token) => {
+        text += token.text;
+    });
+    parser.end(html);
+    await finished(parser);
+    // Tree construction drops only a newline that directly follows the pre start tag.
+    assert.equal(text, '\ntext');
+});

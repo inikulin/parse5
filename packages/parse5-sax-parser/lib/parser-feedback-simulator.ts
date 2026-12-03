@@ -140,6 +140,7 @@ export class ParserFeedbackSimulator implements TokenHandler {
 
     /** @internal */
     onStartTag(token: Token.TagToken): void {
+        this.skipNextNewLine = false;
         let tn = token.tagID;
         const frames = this.namespaceStack.length;
         const ns = this.namespaceStack[frames - 1];
@@ -246,6 +247,7 @@ export class ParserFeedbackSimulator implements TokenHandler {
 
     /** @internal */
     onEndTag(token: Token.TagToken): void {
+        this.skipNextNewLine = false;
         const tn = token.tagID;
         const frames = this.frameTags.length;
 
