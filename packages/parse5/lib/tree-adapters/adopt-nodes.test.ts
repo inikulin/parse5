@@ -5,11 +5,12 @@ import { treeAdapters } from 'parse5-test-utils/utils/common.js';
 const adapters = Object.entries(treeAdapters) as unknown as [string, TreeAdapter][];
 const n = 512;
 
+const isIndex = (property: string | symbol): boolean => typeof property === 'string' && /^\d+$/.test(property);
+
 /** Counts the index reads and writes on a node's array of children, whose name differs between the adapters. */
 function countIndexAccess(parent: TreeAdapterTypeMap['parentNode'], counts: { reads: number; writes: number }): void {
-    const node = parent as unknown as Record<string, unknown[]>;
+    const node = parent as Record<string, unknown[]>;
     const key = 'childNodes' in node ? 'childNodes' : 'children';
-    const isIndex = (property: string | symbol): boolean => typeof property === 'string' && /^\d+$/.test(property);
 
     node[key] = new Proxy(node[key], {
         get(target, property, receiver): unknown {
@@ -53,7 +54,7 @@ it.each(adapters)('moves a fragment out of its root without shifting the childre
     const parser = Parser.getFragmentParser(null, { treeAdapter });
 
     parser.tokenizer.write('<a></a>'.repeat(n), true);
-    countIndexAccess(treeAdapter.getFirstChild(parser.document) as TreeAdapterTypeMap['parentNode'], counts);
+    countIndexAccess(treeAdapter.getFirstChild(parser.document), counts);
     const fragment = parser.getFragment();
 
     // One copy, one last-child check and one removal per child; a search from the front would read n²/2 entries.
@@ -75,9 +76,9 @@ it.each(adapters)("moves the furthest block's children without shifting them (%s
         },
     };
     const document = parse(`<a><div>${'<span></span>'.repeat(n)}</a>`, { treeAdapter: adapter });
-    const body = adapter.getChildNodes(adapter.getChildNodes(document)[0] as TreeAdapterTypeMap['parentNode'])[1];
-    const div = adapter.getChildNodes(body as TreeAdapterTypeMap['parentNode'])[1] as TreeAdapterTypeMap['parentNode'];
-    const newAnchor = adapter.getChildNodes(div)[0] as TreeAdapterTypeMap['parentNode'];
+    const body = adapter.getChildNodes(adapter.getChildNodes(document)[0])[1];
+    const div = adapter.getChildNodes(body)[1];
+    const newAnchor = adapter.getChildNodes(div)[0];
 
     // The spans are appended to the div while parsing; the adoption agency moves them into the new <a>, which it then
     // appends to the div.

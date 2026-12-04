@@ -39,7 +39,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
     private lastChunkWritten = false;
     private writeCallback: undefined | (() => void) = undefined;
 
-    private pendingHtmlInsertions: string[] = [];
+    private readonly pendingHtmlInsertions: string[] = [];
     /** The resulting document node. */
     public get document(): T['document'] {
         return this.parser.document;
@@ -76,7 +76,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
      */
     constructor(
         options?: ParserOptions<T>,
-        public parser: Parser<T> = new Parser(options),
+        public parser = new Parser<T>(options),
     ) {
         super({ decodeStrings: false });
 

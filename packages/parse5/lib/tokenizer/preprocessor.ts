@@ -19,7 +19,7 @@ export class Preprocessor {
     public pos = -1;
     // NOTE: Initial `lastGapPos` is -2, to ensure `col` on initialisation is 0
     private lastGapPos = -2;
-    private gapStack: number[] = [];
+    private readonly gapStack: number[] = [];
     private skipNextNewLine = false;
     public lastChunkWritten = false;
     public endOfChunkHit = false;
@@ -30,7 +30,7 @@ export class Preprocessor {
     public droppedBufferSize = 0;
     public line = 1;
 
-    constructor(private handler: { onParseError?: ParserErrorHandler | null }) {}
+    constructor(private readonly handler: { onParseError?: ParserErrorHandler | null }) {}
 
     /** The column on the current line. If we just saw a gap (eg. a surrogate pair), return the index before. */
     public get col(): number {

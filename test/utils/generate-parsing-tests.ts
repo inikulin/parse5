@@ -135,13 +135,13 @@ export function generateParsingTests(
     prefix: string,
     {
         withoutErrors,
-        expectErrors: expectError = [],
+        expectErrors = [],
         suitePath = treePath,
     }: { withoutErrors?: boolean; expectErrors?: string[]; suitePath?: URL },
     parse: ParseMethod<TreeAdapterTypeMap>,
 ): void {
     generateTestsForEachTreeAdapter(name, (treeAdapter) => {
-        const errorsToExpect = new Set(expectError);
+        const errorsToExpect = new Set(expectErrors);
 
         for (const test of loadTreeConstructionTestData(suitePath, treeAdapter)) {
             const expectError = errorsToExpect.delete(`${test.idx}.${test.setName}`);

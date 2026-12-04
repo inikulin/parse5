@@ -149,7 +149,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
     private scopeBoundaries: number[] = [];
     /** Per slot, the slot of the topmost open HTML element at or below it, or -1. */
     private htmlSlots: number[] = [];
-    private formattingSlots = new Map<T['element'], number>();
+    private readonly formattingSlots = new Map<T['element'], number>();
 
     get currentTmplContentOrNode(): T['parentNode'] {
         return this._isInTemplate() ? this.treeAdapter.getTemplateContent(this.current) : this.current;
@@ -157,8 +157,8 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
 
     constructor(
         document: T['document'],
-        private treeAdapter: TreeAdapter<T>,
-        private handler: StackHandler<T>,
+        private readonly treeAdapter: TreeAdapter<T>,
+        private readonly handler: StackHandler<T>,
     ) {
         this.current = document;
     }

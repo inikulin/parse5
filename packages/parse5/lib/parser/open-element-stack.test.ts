@@ -8,6 +8,14 @@ function ignore(): void {
     /* Ignore */
 }
 
+function openElements(stack: OpenElementStack<TreeAdapterTypeMap>): unknown[] {
+    const elements = [];
+
+    for (let i = stack.stackTop; i !== -1; i = stack.slotBelow(i)) elements.unshift(stack.items[i]);
+
+    return elements;
+}
+
 const stackHandler = {
     onItemPop: ignore,
     onItemPush: ignore,
@@ -92,14 +100,6 @@ generateTestsForEachTreeAdapter('open-element-stack', (treeAdapter) => {
         for (let i = 0; i < depth; i++) stack.push(createElement('x-y'), $.UNKNOWN);
 
         return stack;
-    }
-
-    function openElements(stack: OpenElementStack<TreeAdapterTypeMap>): unknown[] {
-        const elements = [];
-
-        for (let i = stack.stackTop; i !== -1; i = stack.slotBelow(i)) elements.unshift(stack.items[i]);
-
-        return elements;
     }
 
     it.each([0, 64])('Replaces a formatting element above the furthest block (%i elements below)', (depth) => {

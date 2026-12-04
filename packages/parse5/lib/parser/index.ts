@@ -229,7 +229,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
 
     public getFragment(): T['documentFragment'] {
-        const rootElement = this.treeAdapter.getFirstChild(this.document) as T['parentNode'];
+        const rootElement = this.treeAdapter.getFirstChild(this.document);
         const fragment = this.treeAdapter.createDocumentFragment();
 
         this._adoptNodes(rootElement, fragment);
@@ -718,7 +718,8 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         const ns = this.treeAdapter.getNamespaceURI(element);
 
         if (tid === $.ANNOTATION_XML && ns === NS.MATHML && foreignNS !== NS.MATHML) {
-            const verdicts = (this.annotationXmlIntegrationPoints ??= new Map<T['element'], boolean>());
+            this.annotationXmlIntegrationPoints ??= new Map<T['element'], boolean>();
+            const verdicts = this.annotationXmlIntegrationPoints;
             let isIntegrationPoint = verdicts.get(element);
 
             if (isIntegrationPoint === undefined) {
@@ -1539,7 +1540,7 @@ function aaInnerLoop<T extends TreeAdapterTypeMap>(
     const furthestBlock = p.openElements.items[furthestBlockIdx];
     let lastElement = furthestBlock;
     let nextIdx = p.openElements.slotBelow(furthestBlockIdx);
-    const intendedParent = p.openElements.getCommonAncestor(formattingElement) as T['parentNode'];
+    const intendedParent = p.openElements.getCommonAncestor(formattingElement);
 
     for (let i = 0, idx = nextIdx; p.openElements.items[idx] !== formattingElement; i++, idx = nextIdx) {
         let element = p.openElements.items[idx];

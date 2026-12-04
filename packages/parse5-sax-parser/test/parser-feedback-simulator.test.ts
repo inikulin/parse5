@@ -11,10 +11,11 @@ generateTokenizationTests(
     (handler) => new ParserFeedbackSimulator({}, handler).tokenizer,
 );
 
+const noop = (): void => {
+    // These handlers only satisfy the simulator interface.
+};
+
 it('does constant work per namespace push and pop', () => {
-    const noop = (): void => {
-        // These handlers only satisfy the simulator interface.
-    };
     const simulator = new ParserFeedbackSimulator(
         {},
         {
