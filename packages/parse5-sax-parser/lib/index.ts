@@ -280,6 +280,7 @@ export interface Doctype extends SaxToken {
     systemId: string | null;
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- needed to augment strongly typed event handlers
 export interface SAXParser {
     /** Raised when the parser encounters a start tag. */
     on(event: 'startTag', listener: (startTag: StartTag) => void): this;

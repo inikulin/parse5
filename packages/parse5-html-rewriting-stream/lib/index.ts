@@ -167,6 +167,7 @@ export class RewritingStream extends SAXParser {
     }
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- needed to augment strongly typed event handlers
 export interface RewritingStream {
     /** Raised when the rewriter encounters a start tag. */
     on(event: 'startTag', listener: (startTag: StartTag, rawHtml: string) => void): this;
