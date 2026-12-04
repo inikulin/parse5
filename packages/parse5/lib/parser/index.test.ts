@@ -252,7 +252,9 @@ describe('parser', () => {
             });
 
             expect(rootContext!.intendedParent).toBe(document);
+
             const normal = contexts.get('normal')!;
+
             expect(treeAdapters.default.getTagName(normal.intendedParent as Element)).toBe('form');
             expect(
                 treeAdapters.default.getAttrList(normal.formElement!).find((attr) => attr.name === 'id')?.value,
@@ -260,6 +262,7 @@ describe('parser', () => {
             expect(normal.isInTemplate).toBe(false);
 
             const template = contexts.get('template')!;
+
             expect(template.intendedParent).toHaveProperty('nodeName', '#document-fragment');
             expect(template.formElement).toBe(normal.formElement);
             expect(template.isInTemplate).toBe(true);
@@ -267,6 +270,7 @@ describe('parser', () => {
             parse('<table><form id="foster-form"><input id="fostered"></table>', { treeAdapter });
 
             const fostered = contexts.get('fostered')!;
+
             expect(treeAdapters.default.getTagName(fostered.intendedParent as Element)).toBe('body');
             expect(
                 treeAdapters.default.getAttrList(fostered.formElement!).find((attr) => attr.name === 'id')?.value,
@@ -289,6 +293,7 @@ describe('parser', () => {
             assert.ok(treeAdapters.default.isElementNode(htmlElement));
             const bodyElement = (htmlElement as Element).childNodes[1] as Element;
             assert.ok(treeAdapters.default.isElementNode(bodyElement));
+
             // Expect 5 opened elements; in order: html, head, body, and 2x p
             expect(onItemPush).toHaveBeenCalledTimes(5);
             expect(onItemPush).toHaveBeenNthCalledWith(1, htmlElement);
@@ -340,17 +345,21 @@ describe('parser', () => {
             const fragment = parseFragment(html);
 
             expect(fragment.childNodes.length).toBe(1);
+
             const r = fragment.childNodes[0] as Element;
+
             expect(r.nodeName).toBe('r');
             expect(r.childNodes).toHaveLength(3);
             expect(r.childNodes.map((_) => _.nodeName)).toEqual([tagName, 'b', '#text']);
 
             const target = r.childNodes[0] as Element;
+
             expect(target.childNodes).toHaveLength(1);
             expect(target.childNodes[0].nodeName).toBe('#text');
             expect((target.childNodes[0] as TextNode).value).toBe('<math id="');
 
             const b = r.childNodes[1] as Element;
+
             expect(b.childNodes).toHaveLength(1);
             expect(b.childNodes[0].nodeName).toBe('#text');
             expect((b.childNodes[0] as TextNode).value).toBe('should be outside');
@@ -397,5 +406,6 @@ it.each([0, 64])('closes elements in a fragment context outside HTML, SVG and Ma
     const open = '<y>'.repeat(depth);
 
     const fragment = parseFragment(context, `${open}<x></x>after`);
+
     expect(serialize(fragment)).toBe(`${open}<x></x>after${'</y>'.repeat(depth)}`);
 });

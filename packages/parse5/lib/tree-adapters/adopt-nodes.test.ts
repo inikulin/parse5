@@ -32,8 +32,11 @@ it.each(adapters)('detaches the last child and any other child (%s)', (_name, tr
     for (const child of children) treeAdapter.appendChild(parent, child);
 
     treeAdapter.detachNode(children[2]);
+
     expect(treeAdapter.getChildNodes(parent)).toEqual([children[0], children[1]]);
+
     treeAdapter.detachNode(children[0]);
+
     expect(treeAdapter.getChildNodes(parent)).toEqual([children[1]]);
     expect(children.map((child) => treeAdapter.getParentNode(child))).toEqual([null, parent, null]);
 

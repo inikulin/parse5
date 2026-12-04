@@ -21,6 +21,7 @@ describe.each(Object.entries(treeAdapters) as [string, TreeAdapter][])('%s', (na
         Object.assign(parent as object, name === 'default' ? { childNodes: children } : { children });
         if (text) adapter.insertTextBefore(parent, 'x', table);
         else adapter.insertBefore(parent, adapter.createElement('b', html.NS.HTML, []), table);
+
         expect(reads).toBeLessThan(10);
         expect(children).toHaveLength(1002);
         expect(children[1001]).toBe(table);
@@ -43,9 +44,12 @@ describe.each(Object.entries(treeAdapters) as [string, TreeAdapter][])('%s', (na
         });
         Object.assign(parent as object, name === 'default' ? { childNodes: children } : { children });
         adapter.insertTextBefore(parent, 'X', table);
+
         expect(reads).toBeLessThan(10);
         expect(children).toHaveLength(1002);
+
         const first = children[0];
+
         expect(adapter.isTextNode(first) && adapter.getTextNodeContent(first)).toBe('leftX');
     });
 });

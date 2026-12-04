@@ -14,6 +14,7 @@ it.each([
         },
     });
     parser.tokenizer.write('<template>'.repeat(128) + (close ? '</template>'.repeat(128) : ''), true);
+
     expect(reads).toBeLessThan(1024);
     expect(parser.tmplInsertionModeStack).toHaveLength(0);
 });
