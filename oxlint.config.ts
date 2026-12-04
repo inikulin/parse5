@@ -51,9 +51,6 @@ export default defineConfig({
         'no-implicit-globals': 'error',
         'no-proto': 'error',
         'no-regex-spaces': 'error',
-        'no-restricted-globals': 'error',
-        'no-restricted-imports': 'error',
-        'no-restricted-properties': 'error',
         'no-sequences': 'error',
         'no-var': 'error',
         'no-void': 'error',
@@ -84,8 +81,6 @@ export default defineConfig({
         'typescript/no-namespace': 'error',
         'typescript/no-non-null-assertion': 'warn',
         'typescript/no-require-imports': 'error',
-        'typescript/no-restricted-types': 'error',
-        'typescript/no-var-requires': 'error',
         'typescript/prefer-literal-enum-member': 'error',
         'typescript/use-unknown-in-catch-callback-variable': 'error',
         'unicorn/no-abusive-eslint-disable': 'error',
@@ -107,7 +102,6 @@ export default defineConfig({
             'typescript/no-unsafe-enum-comparison',
             'typescript/no-unsafe-enum-assignment',
             'typescript/prefer-for-of',
-            'no-multi-assign',
         ),
         // Preserve parser truthiness checks, sentinel comparisons and legacy string operations.
         ...off(
@@ -117,21 +111,13 @@ export default defineConfig({
             'unicorn/prefer-string-replace-all',
             'unicorn/prefer-at',
             'eslint/prefer-object-has-own',
-            'typescript/prefer-string-starts-ends-with',
         ),
         // Keep existing API names and implementation styles without rewriting the parser.
         ...off(
             'no-underscore-dangle',
             'typescript/parameter-properties',
-            'typescript/prefer-readonly',
-            'typescript/no-unnecessary-type-assertion',
-            'typescript/consistent-generic-constructors',
             'unicorn/prefer-single-call',
-            'unicorn/consistent-function-scoping',
             'unicorn/no-array-sort',
-            'func-names',
-            'no-implicit-coercion',
-            'no-shadow',
         ),
         // Preserve current documentation and module layout.
         ...off(
@@ -139,7 +125,6 @@ export default defineConfig({
             'jsdoc/require-returns',
             'no-warning-comments',
             'import/no-namespace',
-            'import/first',
             'import/max-dependencies',
             'require-unicode-regexp',
             'prefer-named-capture-group',
@@ -174,7 +159,6 @@ export default defineConfig({
             'max-classes-per-file',
             'unicorn/max-nested-calls',
             'sort-keys',
-            'no-inline-comments',
             'init-declarations',
         ),
         // Keep the existing import and export layout.
@@ -214,8 +198,6 @@ export default defineConfig({
             'vitest/require-top-level-describe',
             'vitest/prefer-each',
             'vitest/prefer-strict-equal',
-            'vitest/require-mock-type-parameters',
-            'vitest/prefer-to-have-length',
             'vitest/padding-around-test-blocks',
             'vitest/no-hooks',
         ),

@@ -21,7 +21,7 @@ type TokenSourceCreator = (data: TokenizeHandler) => Tokenizer;
 
 /** Receives events and immediately compares them against the expected values. We check the entire output again at the end. */
 class TokenizeHandler implements TokenSourceData, TokenHandler {
-    constructor(private testData: LoadedTest) {}
+    constructor(private readonly testData: LoadedTest) {}
 
     private addToken(token: HtmlLibToken): void {
         assert.deepStrictEqual(token, this.testData.expected[this.tokens.length]);
@@ -66,7 +66,7 @@ class TokenizeHandler implements TokenSourceData, TokenHandler {
         const expected = this.testData.expected[this.tokens.length - 1];
         assert.strictEqual('Character', expected[0]);
         assert.ok(typeof actual[1] === 'string');
-        assert.ok(expected[1]?.startsWith(actual[1] as string));
+        assert.ok(expected[1]?.startsWith(actual[1]));
     }
     onNullCharacter(token: Token.CharacterToken): void {
         this.onCharacter(token);

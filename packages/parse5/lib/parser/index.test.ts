@@ -9,11 +9,19 @@ import {
     type ElementCreationContext,
     type TreeAdapter,
     type DefaultTreeAdapterMap,
+    type ParserErrorHandler,
 } from 'parse5';
 import type { Element, TextNode } from '../tree-adapters/default.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { treeAdapters } from 'parse5-test-utils/utils/common.js';
-import type { Htmlparser2TreeAdapterMap } from 'parse5-htmlparser2-tree-adapter';
+
+const bodyText = (input: string): string => {
+    const document = parse(input);
+    const htmlEl = document.childNodes[0] as Element;
+    const body = htmlEl.childNodes[1] as Element;
+    const text = body.childNodes[0] as TextNode;
+    return text.value;
+};
 
 generateParsingTests(
     'parser',
@@ -49,14 +57,11 @@ generateParsingTests(
 
 describe('parser', () => {
     it('Regression - HTML5 Legacy Doctype Misparsed with htmlparser2 tree adapter (GH-45)', () => {
-        const html = '<!DOCTYPE html SYSTEM "about:legacy-compat"><html><head></head><body>Hi there!</body></html>';
-        const document = parse(html, { treeAdapter: treeAdapters.htmlparser2 });
+        const input = '<!DOCTYPE html SYSTEM "about:legacy-compat"><html><head></head><body>Hi there!</body></html>';
+        const document = parse(input, { treeAdapter: treeAdapters.htmlparser2 });
 
         assert.ok(treeAdapters.htmlparser2.isDocumentTypeNode(document.childNodes[0]));
-        assert.strictEqual(
-            (document.childNodes[0] as Htmlparser2TreeAdapterMap['documentType']).data,
-            '!DOCTYPE html SYSTEM "about:legacy-compat"',
-        );
+        assert.strictEqual(document.childNodes[0].data, '!DOCTYPE html SYSTEM "about:legacy-compat"');
     });
 
     // TODO: upstream to html5lib-tests
@@ -128,11 +133,7 @@ describe('parser', () => {
             });
 
             assert.ok(treeAdapters.htmlparser2.isElementNode(fragment.childNodes[0]));
-            assert.strictEqual(
-                treeAdapters.htmlparser2.getAttrList(fragment.childNodes[0] as Htmlparser2TreeAdapterMap['element'])
-                    .length,
-                1,
-            );
+            assert.strictEqual(treeAdapters.htmlparser2.getAttrList(fragment.childNodes[0]).length, 1);
         });
     });
 
@@ -164,7 +165,7 @@ describe('parser', () => {
     });
 
     it('Regression - CRLF inside </noscript> (GH-710)', () => {
-        const onParseError = vi.fn();
+        const onParseError = vi.fn<ParserErrorHandler>();
         parse('<!doctype html><noscript>foo</noscript\r\n>', { onParseError });
 
         expect(onParseError).not.toHaveBeenCalled();
@@ -178,14 +179,6 @@ describe('parser', () => {
     });
 
     it('Regression - numeric character reference for CR treated as whitespace (GH-1828)', () => {
-        const bodyText = (html: string): string => {
-            const document = parse(html);
-            const htmlEl = document.childNodes[0] as Element;
-            const body = htmlEl.childNodes[1] as Element;
-            const text = body.childNodes[0] as TextNode;
-            return text.value;
-        };
-
         // &#32; is whitespace and does not insert a text node before body content.
         assert.strictEqual(bodyText('&#13;A'), bodyText('&#32;A'));
         assert.strictEqual(bodyText('&#x0D;A'), bodyText('&#32;A'));
@@ -198,8 +191,8 @@ describe('parser', () => {
         // `<svg desc>` is foreign, so `</desc>` must not close the open `<b>`.
         const document = parse('<svg><desc><b>x</desc>y');
 
-        const html = document.childNodes[0] as Element;
-        const body = html.childNodes[1] as Element;
+        const htmlElement = document.childNodes[0] as Element;
+        const body = htmlElement.childNodes[1] as Element;
         const svg = body.childNodes[0] as Element;
         const desc = svg.childNodes[0] as Element;
         const b = desc.childNodes[0] as Element;
@@ -279,8 +272,8 @@ describe('parser', () => {
         });
 
         it('should support onItemPush and onItemPop', () => {
-            const onItemPush = vi.fn();
-            const onItemPop = vi.fn();
+            const onItemPush = vi.fn<NonNullable<TreeAdapter<DefaultTreeAdapterMap>['onItemPush']>>();
+            const onItemPop = vi.fn<NonNullable<TreeAdapter<DefaultTreeAdapterMap>['onItemPop']>>();
             const document = parse('<p><p>', {
                 treeAdapter: {
                     ...treeAdapters.default,
@@ -291,7 +284,7 @@ describe('parser', () => {
 
             const htmlElement = document.childNodes[0];
             assert.ok(treeAdapters.default.isElementNode(htmlElement));
-            const bodyElement = (htmlElement as Element).childNodes[1] as Element;
+            const bodyElement = htmlElement.childNodes[1] as Element;
             assert.ok(treeAdapters.default.isElementNode(bodyElement));
 
             // Expect 5 opened elements; in order: html, head, body, and 2x p
@@ -341,10 +334,10 @@ describe('parser', () => {
             ['title'],
             ['xmp'],
         ])('<%s>', (tagName) => {
-            const html = `<r><${tagName}><math id="</${tagName}><b>should be outside</b>">`;
-            const fragment = parseFragment(html);
+            const input = `<r><${tagName}><math id="</${tagName}><b>should be outside</b>">`;
+            const fragment = parseFragment(input);
 
-            expect(fragment.childNodes.length).toBe(1);
+            expect(fragment.childNodes).toHaveLength(1);
 
             const r = fragment.childNodes[0] as Element;
 

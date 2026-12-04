@@ -15,7 +15,7 @@ function sanitizeForComparison(str: string): string {
 }
 
 function createBasicTest(html: string, expected: string, options?: SAXParserOptions) {
-    return async function (): Promise<void> {
+    return async function basicTest(): Promise<void> {
         //NOTE: the idea of the test is to serialize back given HTML using SAXParser handlers
         let actual = '';
         const parser = new SAXParser(options);

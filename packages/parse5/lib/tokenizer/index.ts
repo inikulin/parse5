@@ -624,7 +624,8 @@ export class Tokenizer {
             token.attrs.push(this.currentAttr);
 
             if (token.location && this.currentAttrLocation) {
-                const attrLocations = (token.location.attrs ??= Object.create(null) as Record<string, Location>);
+                token.location.attrs ??= Object.create(null) as Record<string, Location>;
+                const attrLocations = token.location.attrs;
                 attrLocations[this.currentAttr.name] = this.currentAttrLocation;
 
                 // Set end location

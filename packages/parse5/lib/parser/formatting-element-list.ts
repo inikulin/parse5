@@ -55,7 +55,7 @@ export class FormattingElementList<T extends TreeAdapterTypeMap> {
     /** The index of the entries after the last marker; null only while there are at most NOAH_ARK_CAPACITY of them. */
     private index: RegionIndex<T> | null = null;
     /** The entries by element, except possibly those after the last marker while they are not indexed. */
-    private elementEntries = new Map<T['element'], ElementEntry<T>>();
+    private readonly elementEntries = new Map<T['element'], ElementEntry<T>>();
 
     /** Returns the entry's ark, or null if the entries after the last marker are not indexed. */
     private _insertElementEntry(element: T['element'], token: TagToken, older: Entry<T> | null): Ark<T> | null {
