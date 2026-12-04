@@ -3741,7 +3741,7 @@ function startTagAfterAfterFrameset<T extends TreeAdapterTypeMap>(p: Parser<T>, 
 // The rules for parsing tokens in foreign content
 //------------------------------------------------------------------
 function nullCharacterInForeignContent<T extends TreeAdapterTypeMap>(p: Parser<T>, token: CharacterToken): void {
-    token.chars = unicode.REPLACEMENT_CHARACTER;
+    token.chars = unicode.REPLACEMENT_CHARACTER.repeat(token.chars.length);
     p._insertCharacters(token);
 }
 

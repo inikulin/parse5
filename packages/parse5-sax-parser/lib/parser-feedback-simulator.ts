@@ -44,7 +44,7 @@ export class ParserFeedbackSimulator implements TokenHandler {
         if (this.inForeignContent) {
             this.handler.onCharacter({
                 type: Token.TokenType.CHARACTER,
-                chars: REPLACEMENT_CHARACTER,
+                chars: REPLACEMENT_CHARACTER.repeat(token.chars.length),
                 location: token.location,
             });
         } else {
