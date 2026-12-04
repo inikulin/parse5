@@ -105,6 +105,7 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
         list.insertElementAfterBookmark(element4, createToken($.TITLE));
 
         assert.strictEqual(entriesOf(list).length, 4);
+
         expect(entriesOf(list)[1]).toHaveProperty('element', element4);
     });
 
@@ -128,17 +129,21 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
         push(1);
         push(2);
         push(3);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([0, 1, 2, 3]);
 
         push(4);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([1, 2, 3, 4]);
 
         list.insertMarker();
         push(5);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([1, 2, 3, 4, -1, 5]);
 
         list.clearToLastMarker();
         push(5);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([2, 3, 4, 5]);
     });
 
@@ -149,21 +154,27 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
 
         for (let i = 0; i < 4; i++) push(i);
         list.insertMarker();
+
         expect(newestB(list, tokens)).toBe(-1);
 
         for (let i = 4; i < 8; i++) push(i);
         list.insertMarker();
         push(8);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([1, 2, 3, -1, 5, 6, 7, -1, 8]);
 
         list.clearToLastMarker();
         push(9);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([1, 2, 3, -1, 6, 7, 9]);
         expect(newestB(list, tokens)).toBe(9);
 
         list.clearToLastMarker();
+
         expect(newestB(list, tokens)).toBe(3);
+
         push(10);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([2, 3, 10]);
     });
 
@@ -178,18 +189,22 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
         list.bookmark = entriesOf(list)[3];
         list.insertElementAfterBookmark(treeAdapter.createElement($.B, NS.HTML, []), tokens[5]);
         list.removeEntry(formattingElementEntry);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([0, 1, 3, 5, 4]);
         expect(newestB(list, tokens)).toBe(5);
 
         push(6);
         push(7);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([3, 5, 4, 6, 7]);
 
         push(8);
+
         expect(tokenIndices(list, tokens)).toStrictEqual([3, 4, 6, 7, 8]);
 
         list.removeEntry(entriesOf(list)[3] as ElementEntry<TreeAdapterTypeMap>);
         list.removeEntry(entriesOf(list)[3] as ElementEntry<TreeAdapterTypeMap>);
+
         expect(newestB(list, tokens)).toBe(6);
     });
 
@@ -296,16 +311,21 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
         const [first, entry, last] = entriesOf(list) as ElementEntry<TreeAdapterTypeMap>[];
         list.insertMarker();
         list.replaceElement(entry, elements[3]);
+
         expect(list.getElementEntry(elements[1])).toBeUndefined();
         expect(list.getElementEntry(elements[3])).toBe(entry);
+
         list.clearToLastMarker();
 
         // Removing an entry again, after its neighbours changed, leaves the list as it is.
         list.removeEntry(entry);
         list.removeEntry(last);
         list.removeEntry(entry);
+
         expect(list.getElementEntry(elements[3])).toBeUndefined();
+
         list.pushElement(elements[4], createToken($.S));
+
         expect(entriesOf(list)).toStrictEqual([first, list.getElementEntry(elements[4])]);
 
         list.insertMarker();
@@ -313,6 +333,7 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
         list.insertMarker();
         list.clearToLastMarker();
         list.clearToLastMarker();
+
         expect(list.getElementEntry(elements[5])).toBeUndefined();
         expect(entriesOf(list)).toStrictEqual([first, list.getElementEntry(elements[4])]);
     });
@@ -320,6 +341,7 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
 
 const n = 512;
 const seq = (length: number, tag: (i: number) => string): string => Array.from({ length }, (_, i) => tag(i)).join('');
+
 it.each([
     ['distinct attributes', seq(n, (i) => `<b a=${i}>`)],
     ['pushes after a cleared marker', seq(n, (i) => `<b a=${i}>`) + '<object></object><i>'.repeat(n)],
@@ -356,6 +378,7 @@ it.each([
         }
     };
     parser.tokenizer.write(input, true);
+
     expect(reads).toBeLessThan(40 * n);
 });
 
@@ -363,6 +386,7 @@ it('drops an attribute group from the index with its last entry', () => {
     const parser = new Parser();
 
     parser.tokenizer.write(`<b><b><b>${seq(100, (i) => `<b a=${i}></b>`)}`, false);
+
     // The three `b`s without attributes are the only group left.
     // oxlint-disable-next-line typescript/dot-notation -- Bracket notation accesses the private index in this test.
     expect(parser.activeFormattingElements['index']?.arks.size).toBe(1);
