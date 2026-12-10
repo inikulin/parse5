@@ -1,0 +1,23 @@
+package-lock.json
+  s_ddd779adf68789::t_8891c49410bb08 2876,2943,2946,4215
+packages/parse5-sax-parser/package.json
+  s_ddd779adf68789::t_fa918f5b191430 5,32
+packages/parse5/package.json
+  s_ddd779adf68789::t_ecb22be290c6de 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "583cbb56e252c4b9afe0a45ce5f1d487d3e90c89",
+  "prompts": {},
+  "sessions": {
+    "s_ddd779adf68789": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "439a9452-b6f4-4434-a468-b7c23a13e4f7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
