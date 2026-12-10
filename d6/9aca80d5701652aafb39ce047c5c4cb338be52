@@ -1,0 +1,31 @@
+package-lock.json
+  s_ddd779adf68789::t_39c644e36b26bf 2876,2890,2894-2895,2905,2909,2916,2919,2929,2932-2933,2943,2946,4185-4186,4194,4200,4207-4208,4215
+packages/parse5-html-rewriting-stream/package.json
+  s_ddd779adf68789::t_679f61b5b94f9f 5,35-36
+packages/parse5-htmlparser2-tree-adapter/package.json
+  s_ddd779adf68789::t_7bde1b267e3cfc 5,32
+packages/parse5-parser-stream/package.json
+  s_ddd779adf68789::t_b59005e1312aed 5,31
+packages/parse5-plain-text-conversion-stream/package.json
+  s_ddd779adf68789::t_d9fca49e6cd5fb 5,34-35
+packages/parse5-sax-parser/package.json
+  s_ddd779adf68789::t_9d5610837fddbd 5,32
+packages/parse5/package.json
+  s_ddd779adf68789::t_e1def8f16dca6b 5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d69aca80d5701652aafb39ce047c5c4cb338be52",
+  "prompts": {},
+  "sessions": {
+    "s_ddd779adf68789": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "439a9452-b6f4-4434-a468-b7c23a13e4f7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
