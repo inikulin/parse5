@@ -27,7 +27,9 @@ generateTestsForEachTreeAdapter('pending text', (treeAdapter) => {
         const result = finished(stream);
         const error = new Error('aborted');
         stream.destroy(error);
+
         await expect(result).rejects.toBe(error);
+
         assert.equal(serialize(stream.document, { treeAdapter }), '<html><head></head><body><p>a </p></body></html>');
     });
 

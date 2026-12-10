@@ -1,5 +1,5 @@
 import { assert, it } from 'vitest';
-import { parse, parseFragment, serialize } from 'parse5';
+import { parse, parseFragment, serialize, type TreeAdapterTypeMap } from 'parse5';
 import { generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
 
 generateTestsForEachTreeAdapter('pending text', (treeAdapter) => {
@@ -40,12 +40,12 @@ generateTestsForEachTreeAdapter('pending text', (treeAdapter) => {
                 },
             },
         });
-        assert.deepEqual(runs, expected);
+        assert.deepEqual<readonly string[]>(runs, expected);
     });
 
     it('flushes before implicitly creating the body element', () => {
         const precedingText: string[] = [];
-        parse('<head></head> \n x', {
+        parse<TreeAdapterTypeMap>('<head></head> \n x', {
             treeAdapter: {
                 ...treeAdapter,
                 onElementCreated(element, context): void {
