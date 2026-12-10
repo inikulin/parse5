@@ -1,0 +1,21 @@
+packages/parse5-html-rewriting-stream/README.md
+  s_941c3f4e8ba166::t_9ad6e85934c0d7 42-49
+packages/parse5-sax-parser/README.md
+  s_941c3f4e8ba166::t_f1f797fc4933e9 38-44
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e418f9976b4910b62000087d27fe4be9cb26d7ef",
+  "prompts": {},
+  "sessions": {
+    "s_941c3f4e8ba166": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a22d9b-be63-77f1-97eb-c17a78a20f2d",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
