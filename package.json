@@ -35,7 +35,7 @@
         "preversion": "npm test",
         "pre-commit": "nano-staged",
         "version-packages": "changeset version && npm install --package-lock-only",
-        "release": "npm run build && changeset publish",
+        "release": "npm run build && changeset publish --stage",
         "prepare": "husky",
         "prepublish": "npm run build"
     },
