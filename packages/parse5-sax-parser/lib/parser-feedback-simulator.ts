@@ -17,9 +17,9 @@ const LINE_FEED_CODE_POINT = 0x0a;
  * Simulates adjustments of the Tokenizer which are performed by the standard parser during tree construction.
  */
 export class ParserFeedbackSimulator implements TokenHandler {
-    private namespaceStack: html.NS[] = [];
+    private readonly namespaceStack: html.NS[] = [];
     /** The name of the tag that opened each namespace frame, lowercase as in end tags; its end tag closes the frame. */
-    private frameTags: string[] = [];
+    private readonly frameTags: string[] = [];
     /**
      * Above 0 while the current node is the element that opened the last frame; each further count is a frame below
      * whose element is the parent of the next frame's, so the current node stays known as the frames close.
@@ -31,7 +31,7 @@ export class ParserFeedbackSimulator implements TokenHandler {
 
     constructor(
         options: TokenizerOptions,
-        private handler: TokenHandler,
+        private readonly handler: TokenHandler,
     ) {
         this.tokenizer = new Tokenizer(options, this);
         this._enterNamespace(html.NS.HTML, '');
@@ -61,7 +61,7 @@ export class ParserFeedbackSimulator implements TokenHandler {
                 return;
             }
 
-            token.chars = token.chars.substr(1);
+            token.chars = token.chars.slice(1);
         }
 
         this.handler.onWhitespaceCharacter(token);

@@ -59,6 +59,7 @@ import { escapeText, escapeAttribute } from 'entities/escape';
  * });
  * ```
  */
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- The stream class merges with an interface that describes its event overloads.
 export class RewritingStream extends SAXParser {
     /** Whether text is currently tokenized without decoding character references. */
     private inRawText = false;
@@ -137,7 +138,7 @@ export class RewritingStream extends SAXParser {
         let res = `<${token.tagName}`;
 
         for (const attr of token.attrs) {
-            res += ` ${attr.name}="${escapeAttribute(attr.value)}"`;
+            res += ` ${attr.prefix ? `${attr.prefix}:` : ''}${attr.name}="${escapeAttribute(attr.value)}"`;
         }
 
         res += token.selfClosing ? '/>' : '>';
@@ -166,6 +167,7 @@ export class RewritingStream extends SAXParser {
     }
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- needed to augment strongly typed event handlers
 export interface RewritingStream {
     /** Raised when the rewriter encounters a start tag. */
     on(event: 'startTag', listener: (startTag: StartTag, rawHtml: string) => void): this;
@@ -184,6 +186,6 @@ export interface RewritingStream {
      * @param event Name of the event
      * @param handler Event handler
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     on(event: string, handler: (...args: any[]) => void): this;
 }

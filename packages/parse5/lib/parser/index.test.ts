@@ -9,11 +9,19 @@ import {
     type ElementCreationContext,
     type TreeAdapter,
     type DefaultTreeAdapterMap,
+    type ParserErrorHandler,
 } from 'parse5';
 import type { Element, TextNode } from '../tree-adapters/default.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { treeAdapters } from 'parse5-test-utils/utils/common.js';
-import type { Htmlparser2TreeAdapterMap } from 'parse5-htmlparser2-tree-adapter';
+
+const bodyText = (input: string): string => {
+    const document = parse(input);
+    const htmlEl = document.childNodes[0] as Element;
+    const body = htmlEl.childNodes[1] as Element;
+    const text = body.childNodes[0] as TextNode;
+    return text.value;
+};
 
 generateParsingTests(
     'parser',
@@ -49,14 +57,11 @@ generateParsingTests(
 
 describe('parser', () => {
     it('Regression - HTML5 Legacy Doctype Misparsed with htmlparser2 tree adapter (GH-45)', () => {
-        const html = '<!DOCTYPE html SYSTEM "about:legacy-compat"><html><head></head><body>Hi there!</body></html>';
-        const document = parse(html, { treeAdapter: treeAdapters.htmlparser2 });
+        const input = '<!DOCTYPE html SYSTEM "about:legacy-compat"><html><head></head><body>Hi there!</body></html>';
+        const document = parse(input, { treeAdapter: treeAdapters.htmlparser2 });
 
         assert.ok(treeAdapters.htmlparser2.isDocumentTypeNode(document.childNodes[0]));
-        assert.strictEqual(
-            (document.childNodes[0] as Htmlparser2TreeAdapterMap['documentType']).data,
-            '!DOCTYPE html SYSTEM "about:legacy-compat"',
-        );
+        assert.strictEqual(document.childNodes[0].data, '!DOCTYPE html SYSTEM "about:legacy-compat"');
     });
 
     // TODO: upstream to html5lib-tests
@@ -114,7 +119,7 @@ describe('parser', () => {
     describe("Regression - Don't inherit from Object when creating collections (GH-119)", () => {
         beforeEach(() => {
             // @ts-expect-error Adding unknown prototype method
-            Object.prototype.heyYo = 123;
+            Object.prototype.heyYo = 123; // oxlint-disable-line no-extend-native -- Exercise inherited properties.
         });
 
         afterEach(() => {
@@ -128,11 +133,7 @@ describe('parser', () => {
             });
 
             assert.ok(treeAdapters.htmlparser2.isElementNode(fragment.childNodes[0]));
-            assert.strictEqual(
-                treeAdapters.htmlparser2.getAttrList(fragment.childNodes[0] as Htmlparser2TreeAdapterMap['element'])
-                    .length,
-                1,
-            );
+            assert.strictEqual(treeAdapters.htmlparser2.getAttrList(fragment.childNodes[0]).length, 1);
         });
     });
 
@@ -164,21 +165,20 @@ describe('parser', () => {
     });
 
     it('Regression - CRLF inside </noscript> (GH-710)', () => {
-        const onParseError = vi.fn();
+        const onParseError = vi.fn<ParserErrorHandler>();
         parse('<!doctype html><noscript>foo</noscript\r\n>', { onParseError });
 
         expect(onParseError).not.toHaveBeenCalled();
     });
 
-    it('Regression - numeric character reference for CR treated as whitespace (GH-1828)', () => {
-        const bodyText = (html: string): string => {
-            const document = parse(html);
-            const htmlEl = document.childNodes[0] as Element;
-            const body = htmlEl.childNodes[1] as Element;
-            const text = body.childNodes[0] as TextNode;
-            return text.value;
-        };
+    // TODO: upstream to html5lib-tests
+    it('unmatched table section end tag does not close the row', () => {
+        expect(serialize(parseFragment('<table><tr><td>a</td></tfoot><td>b'))).toBe(
+            '<table><tbody><tr><td>a</td><td>b</td></tr></tbody></table>',
+        );
+    });
 
+    it('Regression - numeric character reference for CR treated as whitespace (GH-1828)', () => {
         // &#32; is whitespace and does not insert a text node before body content.
         assert.strictEqual(bodyText('&#13;A'), bodyText('&#32;A'));
         assert.strictEqual(bodyText('&#x0D;A'), bodyText('&#32;A'));
@@ -191,8 +191,8 @@ describe('parser', () => {
         // `<svg desc>` is foreign, so `</desc>` must not close the open `<b>`.
         const document = parse('<svg><desc><b>x</desc>y');
 
-        const html = document.childNodes[0] as Element;
-        const body = html.childNodes[1] as Element;
+        const htmlElement = document.childNodes[0] as Element;
+        const body = htmlElement.childNodes[1] as Element;
         const svg = body.childNodes[0] as Element;
         const desc = svg.childNodes[0] as Element;
         const b = desc.childNodes[0] as Element;
@@ -245,7 +245,9 @@ describe('parser', () => {
             });
 
             expect(rootContext!.intendedParent).toBe(document);
+
             const normal = contexts.get('normal')!;
+
             expect(treeAdapters.default.getTagName(normal.intendedParent as Element)).toBe('form');
             expect(
                 treeAdapters.default.getAttrList(normal.formElement!).find((attr) => attr.name === 'id')?.value,
@@ -253,6 +255,7 @@ describe('parser', () => {
             expect(normal.isInTemplate).toBe(false);
 
             const template = contexts.get('template')!;
+
             expect(template.intendedParent).toHaveProperty('nodeName', '#document-fragment');
             expect(template.formElement).toBe(normal.formElement);
             expect(template.isInTemplate).toBe(true);
@@ -260,6 +263,7 @@ describe('parser', () => {
             parse('<table><form id="foster-form"><input id="fostered"></table>', { treeAdapter });
 
             const fostered = contexts.get('fostered')!;
+
             expect(treeAdapters.default.getTagName(fostered.intendedParent as Element)).toBe('body');
             expect(
                 treeAdapters.default.getAttrList(fostered.formElement!).find((attr) => attr.name === 'id')?.value,
@@ -268,8 +272,8 @@ describe('parser', () => {
         });
 
         it('should support onItemPush and onItemPop', () => {
-            const onItemPush = vi.fn();
-            const onItemPop = vi.fn();
+            const onItemPush = vi.fn<NonNullable<TreeAdapter<DefaultTreeAdapterMap>['onItemPush']>>();
+            const onItemPop = vi.fn<NonNullable<TreeAdapter<DefaultTreeAdapterMap>['onItemPop']>>();
             const document = parse('<p><p>', {
                 treeAdapter: {
                     ...treeAdapters.default,
@@ -280,8 +284,9 @@ describe('parser', () => {
 
             const htmlElement = document.childNodes[0];
             assert.ok(treeAdapters.default.isElementNode(htmlElement));
-            const bodyElement = (htmlElement as Element).childNodes[1] as Element;
+            const bodyElement = htmlElement.childNodes[1] as Element;
             assert.ok(treeAdapters.default.isElementNode(bodyElement));
+
             // Expect 5 opened elements; in order: html, head, body, and 2x p
             expect(onItemPush).toHaveBeenCalledTimes(5);
             expect(onItemPush).toHaveBeenNthCalledWith(1, htmlElement);
@@ -329,21 +334,25 @@ describe('parser', () => {
             ['title'],
             ['xmp'],
         ])('<%s>', (tagName) => {
-            const html = `<r><${tagName}><math id="</${tagName}><b>should be outside</b>">`;
-            const fragment = parseFragment(html);
+            const input = `<r><${tagName}><math id="</${tagName}><b>should be outside</b>">`;
+            const fragment = parseFragment(input);
 
-            expect(fragment.childNodes.length).toBe(1);
+            expect(fragment.childNodes).toHaveLength(1);
+
             const r = fragment.childNodes[0] as Element;
+
             expect(r.nodeName).toBe('r');
             expect(r.childNodes).toHaveLength(3);
             expect(r.childNodes.map((_) => _.nodeName)).toEqual([tagName, 'b', '#text']);
 
             const target = r.childNodes[0] as Element;
+
             expect(target.childNodes).toHaveLength(1);
             expect(target.childNodes[0].nodeName).toBe('#text');
             expect((target.childNodes[0] as TextNode).value).toBe('<math id="');
 
             const b = r.childNodes[1] as Element;
+
             expect(b.childNodes).toHaveLength(1);
             expect(b.childNodes[0].nodeName).toBe('#text');
             expect((b.childNodes[0] as TextNode).value).toBe('should be outside');
@@ -389,5 +398,7 @@ it.each([0, 64])('closes elements in a fragment context outside HTML, SVG and Ma
     const context = defaultTreeAdapter.createElement('c', html.NS.XML, []);
     const open = '<y>'.repeat(depth);
 
-    expect(serialize(parseFragment(context, `${open}<x></x>after`))).toBe(`${open}<x></x>after${'</y>'.repeat(depth)}`);
+    const fragment = parseFragment(context, `${open}<x></x>after`);
+
+    expect(serialize(fragment)).toBe(`${open}<x></x>after${'</y>'.repeat(depth)}`);
 });

@@ -19,6 +19,7 @@ it('merges repeated <html> attributes without rereading the merged list', () => 
         },
     };
     const document = parse(Array.from({ length: n }, (_, i) => `<html a${i}=v>`).join(''), { treeAdapter });
+
     expect(reads).toBeLessThan(4 * n);
     expect((document.childNodes[0] as Element).attrs).toHaveLength(n);
 });
@@ -44,6 +45,7 @@ it.each<[string, (element: Element) => void, string]>([
     [
         'an entry becomes a hole',
         (element): void => {
+            // oxlint-disable-next-line typescript/no-array-delete -- The test needs a sparse array.
             delete element.attrs[0];
         },
         'b=2 a=3 c=3 d=3',
@@ -69,6 +71,7 @@ it.each<[string, (element: Element) => void, string]>([
         { name: 'c', value: '3' },
         { name: 'd', value: '3' },
     ]);
+
     // One row leaves a hole in the list, which the merge skips.
     expect(
         element.attrs
@@ -84,5 +87,6 @@ it('leaves a list alone when it is merged into itself', () => {
     // A renamed entry is unknown to the cache; merging the list into itself must not append it to itself.
     element.attrs[1].name = 'c';
     defaultTreeAdapter.adoptAttributes(element, element.attrs);
+
     expect(element.attrs.map(({ name, value }) => `${name}=${value}`).join(' ')).toBe('a=1 c=2');
 });

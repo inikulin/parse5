@@ -1,7 +1,6 @@
 import { it, assert, describe } from 'vitest';
 import * as fs from 'node:fs';
-import type { SAXParserOptions } from '../lib/index.js';
-import { SAXParser } from '../lib/index.js';
+import { SAXParser, type SAXParserOptions } from '../lib/index.js';
 import { loadSAXParserTestData } from 'parse5-test-utils/utils/load-sax-parser-test-data.js';
 import {
     finished,
@@ -16,7 +15,7 @@ function sanitizeForComparison(str: string): string {
 }
 
 function createBasicTest(html: string, expected: string, options?: SAXParserOptions) {
-    return async function (): Promise<void> {
+    return async function basicTest(): Promise<void> {
         //NOTE: the idea of the test is to serialize back given HTML using SAXParser handlers
         let actual = '';
         const parser = new SAXParser(options);
@@ -73,8 +72,9 @@ const hugePage = new URL('../../../test/data/huge-page/huge-page.html', import.m
 
 describe('SAX parser', () => {
     //Basic tests
-    for (const [idx, data] of loadSAXParserTestData().entries())
+    for (const [idx, data] of loadSAXParserTestData().entries()) {
         it(`${idx + 1}.${data.name}`, createBasicTest(data.src, data.expected));
+    }
 
     it('Piping and .stop()', async () => {
         const parser = new SAXParser();

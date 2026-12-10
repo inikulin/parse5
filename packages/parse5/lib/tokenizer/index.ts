@@ -624,7 +624,8 @@ export class Tokenizer {
             token.attrs.push(this.currentAttr);
 
             if (token.location && this.currentAttrLocation) {
-                const attrLocations = (token.location.attrs ??= Object.create(null));
+                token.location.attrs ??= Object.create(null) as Record<string, Location>;
+                const attrLocations = token.location.attrs;
                 attrLocations[this.currentAttr.name] = this.currentAttrLocation;
 
                 // Set end location
@@ -714,9 +715,12 @@ export class Tokenizer {
         this.currentToken = null;
 
         if (ct.location) {
+            // The token includes the current character (`>`), unless it was ended by EOF.
+            const size = Number(this.preprocessor.pos < this.preprocessor.html.length);
+
             ct.location.endLine = this.preprocessor.line;
-            ct.location.endCol = this.preprocessor.col + 1;
-            ct.location.endOffset = this.preprocessor.offset + 1;
+            ct.location.endCol = this.preprocessor.col + size;
+            ct.location.endOffset = this.preprocessor.offset + size;
         }
 
         this.currentLocation = this.getCurrentLocation(-1);
@@ -1327,7 +1331,7 @@ export class Tokenizer {
             this._createStartTagToken();
             this.state = State.TAG_NAME;
             this._stateTagName(cp);
-        } else
+        } else {
             switch (cp) {
                 case $.EXCLAMATION_MARK: {
                     this.state = State.MARKUP_DECLARATION_OPEN;
@@ -1357,6 +1361,7 @@ export class Tokenizer {
                     this._stateData(cp);
                 }
             }
+        }
     }
 
     // End tag open state
@@ -1366,7 +1371,7 @@ export class Tokenizer {
             this._createEndTagToken();
             this.state = State.TAG_NAME;
             this._stateTagName(cp);
-        } else
+        } else {
             switch (cp) {
                 case $.GREATER_THAN_SIGN: {
                     this._err(ERR.missingEndTagName);
@@ -1386,6 +1391,7 @@ export class Tokenizer {
                     this._stateBogusComment(cp);
                 }
             }
+        }
     }
 
     // Tag name state
@@ -2509,7 +2515,7 @@ export class Tokenizer {
         if (isAsciiUpper(cp)) {
             this._createDoctypeToken(String.fromCharCode(toAsciiLower(cp)));
             this.state = State.DOCTYPE_NAME;
-        } else
+        } else {
             switch (cp) {
                 case $.SPACE:
                 case $.LINE_FEED:
@@ -2547,6 +2553,7 @@ export class Tokenizer {
                     this.state = State.DOCTYPE_NAME;
                 }
             }
+        }
     }
 
     // DOCTYPE name state
@@ -3158,7 +3165,11 @@ export class Tokenizer {
     // Character reference state
     //------------------------------------------------------------------
     protected _stateCharacterReference(): void {
-        let length = this.entityDecoder.write(this.preprocessor.html, this.preprocessor.pos);
+        // The decoder reads the buffer itself: hand back the code point the parsing loop consumed,
+        // so that a line break is counted only when it is read again.
+        this.preprocessor.retreat(1);
+
+        let length = this.entityDecoder.write(this.preprocessor.html, this.preprocessor.pos + 1);
 
         if (length < 0) {
             if (this.preprocessor.lastChunkWritten) {

@@ -1,8 +1,7 @@
 import { it, assert } from 'vitest';
 import * as fs from 'node:fs';
 import path from 'node:path';
-import type { ParserError, Token } from 'parse5';
-import { type Tokenizer, TokenizerMode, type TokenHandler } from 'parse5';
+import { type ParserError, type Token, type Tokenizer, TokenizerMode, type TokenHandler } from 'parse5';
 import { makeChunks } from './common.js';
 
 export type HtmlLibToken = [string, string | null, ...unknown[]];
@@ -22,7 +21,7 @@ type TokenSourceCreator = (data: TokenizeHandler) => Tokenizer;
 
 /** Receives events and immediately compares them against the expected values. We check the entire output again at the end. */
 class TokenizeHandler implements TokenSourceData, TokenHandler {
-    constructor(private testData: LoadedTest) {}
+    constructor(private readonly testData: LoadedTest) {}
 
     private addToken(token: HtmlLibToken): void {
         assert.deepStrictEqual(token, this.testData.expected[this.tokens.length]);
@@ -67,7 +66,7 @@ class TokenizeHandler implements TokenSourceData, TokenHandler {
         const expected = this.testData.expected[this.tokens.length - 1];
         assert.strictEqual('Character', expected[0]);
         assert.ok(typeof actual[1] === 'string');
-        assert.ok(expected[1]?.startsWith(actual[1] as string));
+        assert.ok(expected[1]?.startsWith(actual[1]));
     }
     onNullCharacter(token: Token.CharacterToken): void {
         this.onCharacter(token);
@@ -175,8 +174,8 @@ function loadTests(dataDirPath: string): LoadedTest[] {
 
         const filePath = path.join(dataDirPath, fileName);
         const testSetJson = fs.readFileSync(filePath).toString();
-        const testSet = JSON.parse(testSetJson);
-        const testDescrs: TestDescription[] = testSet.tests;
+        const testSet = JSON.parse(testSetJson) as { tests?: TestDescription[] };
+        const testDescrs = testSet.tests;
 
         if (!testDescrs) {
             continue;

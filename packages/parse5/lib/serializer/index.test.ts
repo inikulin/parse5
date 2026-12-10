@@ -27,9 +27,9 @@ describe('serializer', () => {
             const document = parseFragment('<div><button>Hello</button></div>');
             const div = document.childNodes[0];
             assert.ok(treeAdapters.default.isElementNode(div));
-            const html = serializeOuter(div);
+            const serialized = serializeOuter(div);
 
-            assert.equal(html, '<div><button>Hello</button></div>');
+            assert.equal(serialized, '<div><button>Hello</button></div>');
         });
     });
 
@@ -37,9 +37,9 @@ describe('serializer', () => {
         const document = parseFragment('<template><button>Hello</button></template>');
         const template = document.childNodes[0];
         assert.ok(treeAdapters.default.isElementNode(template));
-        const html = serialize(template);
+        const serialized = serialize(template);
 
-        assert.equal(html, '<button>Hello</button>');
+        assert.equal(serialized, '<button>Hello</button>');
     });
 
     it('serializes the children of void elements as the empty string (GH-289)', () => {

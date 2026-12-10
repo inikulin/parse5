@@ -1,5 +1,13 @@
 import { it, expect } from 'vitest';
-import { parse, parseFragment, Parser, html, defaultTreeAdapter, type TreeAdapter } from 'parse5';
+import {
+    parse,
+    parseFragment,
+    Parser,
+    html,
+    defaultTreeAdapter,
+    type TreeAdapter,
+    type DefaultTreeAdapterMap,
+} from 'parse5';
 import { treeAdapters } from 'parse5-test-utils/utils/common.js';
 
 it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
@@ -14,6 +22,7 @@ it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
             },
         };
         parse('<svg a="1"><a></a><desc><b></b></desc></svg><math><mi><b></b></mi></math>', { treeAdapter });
+
         expect(reads).toBe(0);
 
         const element = adapter.createElement('annotation-xml', html.NS.MATHML, []);
@@ -21,6 +30,7 @@ it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
             { name: 'encoding', value: 'text/html' },
         ]);
         const parser = new Parser({ treeAdapter });
+
         expect(parser._isIntegrationPoint(html.TAG_ID.ANNOTATION_XML, element)).toBe(false);
         expect(parser._isIntegrationPoint(html.TAG_ID.ANNOTATION_XML, encoded)).toBe(true);
         expect(parser._isIntegrationPoint(html.TAG_ID.ANNOTATION_XML, encoded, html.NS.MATHML)).toBe(false);
@@ -39,7 +49,7 @@ it.each([
     ['children of the fragment context', '', '<i></i>', encodedContext],
 ])('reads the attributes of an annotation-xml element once: %s', (_name, start, repeated, context) => {
     let reads = 0;
-    const treeAdapter: TreeAdapter = {
+    const treeAdapter: TreeAdapter<DefaultTreeAdapterMap> = {
         ...defaultTreeAdapter,
         getAttrList(element) {
             reads++;
@@ -78,19 +88,30 @@ it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
         );
         stack.push(root, html.TAG_ID.HTML);
         stack.push(encoded, html.TAG_ID.ANNOTATION_XML);
+
         expect(parser.tokenizer.inForeignNode).toBe(false);
+
         stack.push(plain, html.TAG_ID.ANNOTATION_XML);
+
         expect(parser.tokenizer.inForeignNode).toBe(true);
+
         stack.pop();
+
         expect(parser.tokenizer.inForeignNode).toBe(false);
+
         stack.replace(encoded, plain);
+
         expect(parser._isIntegrationPoint(html.TAG_ID.ANNOTATION_XML, stack.current)).toBe(false);
+
         stack.push(encoded, html.TAG_ID.ANNOTATION_XML);
         stack.shortenToLength(2);
+
         expect(parser.tokenizer.inForeignNode).toBe(true);
+
         stack.push(encoded, html.TAG_ID.ANNOTATION_XML);
         stack.popAllUpToHtmlElement();
         stack.push(plain, html.TAG_ID.ANNOTATION_XML);
+
         expect(parser.tokenizer.inForeignNode).toBe(true);
         // Each element is read on its first check and again on the first check after it was popped.
         expect(reads).toBe(5);
@@ -99,7 +120,10 @@ it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
 
 it('decides a fragment context afresh for each parser', () => {
     const context = defaultTreeAdapter.createElement('annotation-xml', html.NS.MATHML, []);
+
     expect(Parser.getFragmentParser(context).tokenizer.inForeignNode).toBe(true);
+
     defaultTreeAdapter.adoptAttributes(context, [{ name: 'encoding', value: 'text/html' }]);
+
     expect(Parser.getFragmentParser(context).tokenizer.inForeignNode).toBe(false);
 });

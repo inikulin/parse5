@@ -7,13 +7,13 @@ import { getSubstringByLineCol, normalizeNewLine } from 'parse5-test-utils/utils
 class LocationInfoHandler implements TokenHandler {
     public sawEof = false;
     /** All HTML chunks concatenated. */
-    private html: string;
+    private readonly html: string;
     /** The index of the last html chunk. */
     private idx = 0;
     /** All of the lines in the input. */
-    private lines: string[];
+    private readonly lines: string[];
 
-    constructor(private htmlChunks: string[]) {
+    constructor(private readonly htmlChunks: string[]) {
         this.html = htmlChunks.join('');
         this.lines = this.html.split(/\r?\n/g);
     }
@@ -22,13 +22,13 @@ class LocationInfoHandler implements TokenHandler {
         assert.ok(location);
 
         //Offsets
-        const actual = this.html.substring(location!.startOffset, location!.endOffset);
+        const actual = this.html.substring(location.startOffset, location.endOffset);
         const chunk = this.htmlChunks[this.idx];
 
         assert.strictEqual(actual, chunk);
 
         //Line/col
-        const line = getSubstringByLineCol(this.lines, location!);
+        const line = getSubstringByLineCol(this.lines, location);
         const expected = normalizeNewLine(chunk);
 
         assert.strictEqual(line, expected);
@@ -59,8 +59,8 @@ class LocationInfoHandler implements TokenHandler {
     }
     onEof({ location }: EOFToken): void {
         assert.ok(location);
-        assert.strictEqual(location!.endOffset, location!.startOffset);
-        assert.strictEqual(location!.endOffset, this.html.length);
+        assert.strictEqual(location.endOffset, location.startOffset);
+        assert.strictEqual(location.endOffset, this.html.length);
 
         assert.strictEqual(this.idx, this.htmlChunks.length);
 
@@ -160,6 +160,12 @@ it('Location Info (Tokenizer)', () => {
             inForeignNode: true,
             htmlChunks: ['<a>', '<![CDATA[ ', 'CDATA', ' ]]>', '<test>', ' <![CDATA[ ]]>\n'],
         },
+        {
+            initialMode: TokenizerMode.DATA,
+            lastStartTagName: '',
+            // A chunk ends inside a character reference, and the next chunk starts with a newline.
+            htmlChunks: ['&amp', '\n', '<a>', '&#65', '\r\n', '<b>', '&no', '\n', '<c>'],
+        },
     ];
 
     for (const testCase of testCases) {
@@ -171,7 +177,7 @@ it('Location Info (Tokenizer)', () => {
         tokenizer.preprocessor.bufferWaterline = 8;
         tokenizer.state = testCase.initialMode;
         tokenizer.lastStartTagName = testCase.lastStartTagName;
-        tokenizer.inForeignNode = !!testCase.inForeignNode;
+        tokenizer.inForeignNode = Boolean(testCase.inForeignNode);
 
         for (let i = 0; i < htmlChunks.length; i++) {
             tokenizer.write(htmlChunks[i], i === htmlChunks.length - 1);
@@ -217,5 +223,36 @@ it('Location Info (Tokenizer) - text before a tag that is dropped at EOF', () =>
         tokenizer.write(html, true);
 
         assert.deepStrictEqual(endOffsets, [textEnd]);
+    }
+});
+
+it('Location Info (Tokenizer) - comment and doctype that are ended by EOF', () => {
+    for (const html of ['<!-- comment', '<!-- comment\n', '<!bogus comment', '<!DOCTYPE html', '<!DOCTYPE html\n']) {
+        const locations: (Location | null)[] = [];
+        const onToken = ({ location }: { location: Location | null }): void => {
+            locations.push(location);
+        };
+        const tokenizer = new Tokenizer(
+            { sourceCodeLocationInfo: true },
+            {
+                onComment: onToken,
+                onDoctype: onToken,
+                onStartTag: noop,
+                onEndTag: noop,
+                onEof: onToken,
+                onCharacter: noop,
+                onNullCharacter: noop,
+                onWhitespaceCharacter: noop,
+            },
+        );
+
+        tokenizer.write(html, true);
+
+        const [token, eof] = locations;
+
+        assert.strictEqual(locations.length, 2);
+        assert.strictEqual(token?.endOffset, html.length);
+        assert.strictEqual(token?.endLine, eof?.startLine);
+        assert.strictEqual(token?.endCol, eof?.startCol);
     }
 });

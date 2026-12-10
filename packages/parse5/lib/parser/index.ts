@@ -1,3 +1,4 @@
+/* oxlint-disable typescript/switch-exhaustiveness-check -- The parser handles selected tags and tokens in some switches. */
 import { Tokenizer, TokenizerMode, type TokenHandler } from '../tokenizer/index.js';
 import { OpenElementStack, type StackHandler } from './open-element-stack.js';
 import { FormattingElementList, EntryType, type ElementEntry, type Entry } from './formatting-element-list.js';
@@ -235,7 +236,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
 
     public getFragment(): T['documentFragment'] {
-        const rootElement = this.treeAdapter.getFirstChild(this.document) as T['parentNode'];
+        const rootElement = this.treeAdapter.getFirstChild(this.document);
         const fragment = this.treeAdapter.createDocumentFragment();
 
         this._adoptNodes(rootElement, fragment);
@@ -637,14 +638,20 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @protected */
     _setEndLocation(element: T['element'], closingToken: Token): void {
-        if (this.treeAdapter.getNodeSourceCodeLocation(element) && closingToken.location) {
+        const loc = this.treeAdapter.getNodeSourceCodeLocation(element);
+
+        if (loc && closingToken.location) {
             const ctLoc = closingToken.location;
             const tn = this.treeAdapter.getTagName(element);
+            const isEndTag = closingToken.type === TokenType.END_TAG && tn === closingToken.tagName;
+
+            // Keep the end if the element is popped by its own start tag, or by another token once its end tag is set.
+            if (ctLoc.startOffset === loc.startOffset || (loc.endTag && !isEndTag)) return;
 
             const endLoc: Partial<ElementLocation> =
                 // NOTE: For cases like <p> <p> </p> - First 'p' closes without a closing
                 // tag and for cases like <td> <p> </td> - 'p' closes without a closing tag.
-                closingToken.type === TokenType.END_TAG && tn === closingToken.tagName
+                isEndTag
                     ? {
                           endTag: { ...ctLoc },
                           endLine: ctLoc.endLine,
@@ -746,7 +753,8 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         const ns = this.treeAdapter.getNamespaceURI(element);
 
         if (tid === $.ANNOTATION_XML && ns === NS.MATHML && foreignNS !== NS.MATHML) {
-            const verdicts = (this.annotationXmlIntegrationPoints ??= new Map());
+            this.annotationXmlIntegrationPoints ??= new Map<T['element'], boolean>();
+            const verdicts = this.annotationXmlIntegrationPoints;
             let isIntegrationPoint = verdicts.get(element);
 
             if (isIntegrationPoint === undefined) {
@@ -956,6 +964,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @internal */
     onCharacter(token: CharacterToken): void {
+        this.currentToken = token;
         this.skipNextNewLine = false;
 
         if (this.tokenizer.inForeignNode) {
@@ -1029,6 +1038,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onNullCharacter(token: CharacterToken): void {
+        this.currentToken = token;
         this.skipNextNewLine = false;
 
         if (this.tokenizer.inForeignNode) {
@@ -1395,6 +1405,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     /** @internal */
     onEof(token: EOFToken): void {
         this._flushPendingText();
+        this.currentToken = token;
         switch (this.insertionMode) {
             case InsertionMode.INITIAL: {
                 tokenInInitialMode(this, token);
@@ -1466,7 +1477,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
                     return;
                 }
 
-                token.chars = token.chars.substr(1);
+                token.chars = token.chars.slice(1);
             }
         }
 
@@ -1569,11 +1580,12 @@ function aaInnerLoop<T extends TreeAdapterTypeMap>(
     const furthestBlock = p.openElements.items[furthestBlockIdx];
     let lastElement = furthestBlock;
     let nextIdx = p.openElements.slotBelow(furthestBlockIdx);
-    const intendedParent = p.openElements.getCommonAncestor(formattingElement) as T['parentNode'];
+    const intendedParent = p.openElements.getCommonAncestor(formattingElement);
 
     for (let i = 0, idx = nextIdx; p.openElements.items[idx] !== formattingElement; i++, idx = nextIdx) {
         let element = p.openElements.items[idx];
         // Store the next element for the next loop iteration (this one may be removed from the stack by step 9.5).
+        // oxlint-disable-next-line no-useless-assignment -- The for-loop update reads nextIdx.
         nextIdx = p.openElements.slotBelow(idx);
 
         const elementEntry = p.activeFormattingElements.getElementEntry(element);
@@ -3335,7 +3347,7 @@ function endTagInRow<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken
         case $.TBODY:
         case $.TFOOT:
         case $.THEAD: {
-            if (p.openElements.hasInTableScope(token.tagID) || p.openElements.hasInTableScope($.TR)) {
+            if (p.openElements.hasInTableScope(token.tagID) && p.openElements.hasInTableScope($.TR)) {
                 p.openElements.clearBackToTableRowContext();
                 p.openElements.pop();
                 p.insertionMode = InsertionMode.IN_TABLE_BODY;
