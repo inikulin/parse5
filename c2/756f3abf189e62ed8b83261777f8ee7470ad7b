@@ -1,0 +1,31 @@
+.github/workflows/release.yml
+  s_d48f21bc3e3e4e::t_0b143b3b717da4 54,60,71,82-83,85-88,91-103,119-120
+  s_a4cff6660e40a3::t_4a4e50bf9a1ccf 61,72-81,84,89-90,104-117
+scripts/release-artifact.ts
+  s_a4cff6660e40a3::t_3e06db71e34534 9-61
+  s_a4cff6660e40a3::t_ea11a072f10d71 1-8,62-77
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "c2756f3abf189e62ed8b83261777f8ee7470ad7b",
+  "prompts": {},
+  "sessions": {
+    "s_a4cff6660e40a3": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2656a-b084-76b3-a1ad-da5c37bf0d26",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": null
+    },
+    "s_d48f21bc3e3e4e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2652a-574e-7300-9091-b397b8d063e8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
