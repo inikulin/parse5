@@ -2,7 +2,7 @@ packages/parse5/lib/parser/index.test.ts
   s_bbe9d84c77a48b::t_6e3d5e09d48491 140-147
 packages/parse5-htmlparser2-tree-adapter/lib/index.ts
   s_bbe9d84c77a48b::t_dc413ec7a927fe 82
-  s_bbe9d84c77a48b::t_eab6bbbdc9b27e 83-84
+  s_bbe9d84c77a48b::t_eab6bbbdc9b27e 83-84,84
 .changeset/unprefixed-attribute-wins.md
   s_a312fc672c2667::t_d33f5462d7602f 1-5
 ---
