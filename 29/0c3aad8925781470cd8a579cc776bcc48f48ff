@@ -1,0 +1,21 @@
+packages/parse5-html-rewriting-stream/lib/index.ts
+  s_467be3153ea145::t_616bf20c4c6d87 66-67,81,89-113,116-119,130,143-150
+packages/parse5-html-rewriting-stream/test/rewriting-stream.test.ts
+  s_467be3153ea145::t_d979b3d5924948 442-471
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "290c3aad8925781470cd8a579cc776bcc48f48ff",
+  "prompts": {},
+  "sessions": {
+    "s_467be3153ea145": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "7d96cdb8-9356-4ead-a14e-7fd930ff4b12",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
