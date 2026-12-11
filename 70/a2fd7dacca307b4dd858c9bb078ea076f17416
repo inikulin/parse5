@@ -2,8 +2,9 @@ packages/parse5/lib/parser/open-element-stack.ts
   s_727be7f29cef65::t_3d1896edb82b5b 82,671
 packages/parse5/lib/parser/open-element-stack.test.ts
   s_6bbbbbc7cea8e7::t_8b900e87dbfbcc 498-501,522-524
+  s_6fb21e37865293::t_46e0e7a37f66fd 498-501,522-524
 packages/parse5/lib/parser/index.test.ts
-  s_173ca9ea90a33e::t_78c51e2e1c354c 226-227
+  s_173ca9ea90a33e::t_78c51e2e1c354c 226-227,226-235
   s_6bbbbbc7cea8e7::t_2a8b9f91ab6650 228-235
 .changeset/template-table-scope.md
   s_a312fc672c2667::t_43121f07dcb4b9 1-5
@@ -30,6 +31,14 @@ packages/parse5/lib/parser/index.test.ts
       },
       "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
     },
+    "s_6fb21e37865293": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a16e97-2dbf-7a10-abbd-d842326d8f0c",
+        "model": "gpt-6-astra"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
     "s_727be7f29cef65": {
       "agent_id": {
         "tool": "claude",
@@ -43,6 +52,14 @@ packages/parse5/lib/parser/index.test.ts
         "tool": "claude",
         "id": "f0600ad2-d9c1-4157-866e-a00a80b26847",
         "model": "unknown"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_aab3d2a88b40d7": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a103bb-27d9-7510-9ff1-76615dd6f68d",
+        "model": "gpt-6-astra"
       },
       "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
     }
