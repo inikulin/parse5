@@ -1,0 +1,32 @@
+packages/parse5/lib/parser/index.ts
+  s_9bb2529c50a581::t_e2295a049b2609 2073-2074
+packages/parse5/lib/parser/index.test.ts
+  s_9bb2529c50a581::t_e2295a049b2609 227-232
+  s_9bb2529c50a581::t_880b11dea50e60 226
+.changeset/frameset-after-implied-body.md
+  s_a312fc672c2667::t_04f9456b906f52 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "78c56e4601cd37c9c50d056f07c823e55748f5d7",
+  "prompts": {},
+  "sessions": {
+    "s_9bb2529c50a581": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "859688a2-79fd-4e12-9efb-d82bac304dea",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_a312fc672c2667": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0600ad2-d9c1-4157-866e-a00a80b26847",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
