@@ -1,0 +1,31 @@
+packages/parse5-html-rewriting-stream/lib/index.ts
+  s_e1017cdf3c503b::t_fa89fbc0f23acf 66-67
+  s_e1017cdf3c503b::t_08dbad66e27202 116,118-119
+  s_6364d6bc3712c6::t_8154e4f396ce4e 81,94,111-113,117,130,143-146,149-150
+packages/parse5-html-rewriting-stream/test/rewriting-stream.test.ts
+  s_e1017cdf3c503b::t_7e63b85d57e843 454-460,462,468-480
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b2fb7719faa1370e847f67b28f4d4e6a941e3a8c",
+  "prompts": {},
+  "sessions": {
+    "s_6364d6bc3712c6": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6edbb7ed-1000-4f8c-a600-2ef8b7827980",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_e1017cdf3c503b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b45d371-6b42-4a9f-8714-afc9d92cb2fb",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
