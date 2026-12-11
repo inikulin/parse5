@@ -1,5 +1,7 @@
 packages/parse5/lib/parser/index.test.ts
   s_b579eb89722494::t_de374d3cce53e6 243,246,328-330
+  s_3c3ba55880f993::t_fe6d8b59378d0f 328
+  s_3c3ba55880f993::t_3f7a9be68514e2 243,246,329-330
 ---
 {
   "schema_version": "authorship/3.0.0",
@@ -7,6 +9,14 @@ packages/parse5/lib/parser/index.test.ts
   "base_commit_sha": "237c0649d603ec9785352a2a5b95ad53de0fc674",
   "prompts": {},
   "sessions": {
+    "s_3c3ba55880f993": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "345e69ab-6f48-4647-a737-de27db984fab",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
     "s_b579eb89722494": {
       "agent_id": {
         "tool": "claude",
