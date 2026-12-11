@@ -1,0 +1,19 @@
+.github/dependabot.yml
+  s_d48f21bc3e3e4e::t_75a5a0b60a7aa3 9-10,21-22
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "cb2345029cbcaae8da0f5876085e744d49770b19",
+  "prompts": {},
+  "sessions": {
+    "s_d48f21bc3e3e4e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2652a-574e-7300-9091-b397b8d063e8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
