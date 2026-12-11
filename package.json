@@ -8,6 +8,7 @@
         "test"
     ],
     "devDependencies": {
+        "@changesets/cli": "^3.1.0",
         "@vitest/coverage-v8": "^5.1.2",
         "husky": "^9.1.7",
         "nano-staged": "^1.0.2",
@@ -33,7 +34,8 @@
         "bench-memory-sax": "npm run build && node bench/memory/sax-parser.js",
         "preversion": "npm test",
         "pre-commit": "nano-staged",
-        "publish": "npm publish --workspaces",
+        "version-packages": "changeset version && npm install --package-lock-only",
+        "release": "npm run build && changeset publish --stage",
         "prepare": "husky",
         "prepublish": "npm run build"
     },
