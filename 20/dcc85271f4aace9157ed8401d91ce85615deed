@@ -3,7 +3,7 @@ packages/parse5/lib/parser/stack-complexity.test.ts
 packages/parse5/lib/parser/open-element-stack.ts
   s_16b6747ad765f4::t_14cb3b493f4f5e 85,87,284,446,513
   s_803c7f838b2674::t_5488c2aed2985e 89
-  s_16b6747ad765f4::t_0c6dfa191546fc 173-174
+  s_16b6747ad765f4::t_0c6dfa191546fc 173-174,174
   s_803c7f838b2674::t_78cc9efb19c565 84
   s_16b6747ad765f4::t_49b55899fb65c6 250,303
 .changeset/form-end-tags-after-table-forms.md
