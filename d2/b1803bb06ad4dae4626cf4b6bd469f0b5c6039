@@ -1,0 +1,39 @@
+.changeset/sax-newline-after-svg-mathml-exit.md
+  s_ea8714430cb412::t_9faa281790f41c 1-5
+packages/parse5-sax-parser/lib/parser-feedback-simulator.ts
+  s_3c4e92ccce6a9b::t_3f7fc52a395748 145,184-189,191-199,201,203,205-210
+packages/parse5-sax-parser/test/sax-parser.test.ts
+  s_4f3309ad149bf1::t_2765c0391c7ef7 308-320
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "d2b1803bb06ad4dae4626cf4b6bd469f0b5c6039",
+  "prompts": {},
+  "sessions": {
+    "s_3c4e92ccce6a9b": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a16e14b6-93ec-40d8-92f2-46b32dbb198e",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_4f3309ad149bf1": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a26537-1e43-71a1-a574-588322e0f597",
+        "model": "gpt-6.2-astra"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_ea8714430cb412": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "cd861893-b495-4408-837d-047150d5a348",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
