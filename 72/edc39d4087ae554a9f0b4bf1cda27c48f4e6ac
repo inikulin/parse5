@@ -1,0 +1,23 @@
+.changeset/sax-newline-after-svg-mathml-exit.md
+  s_5b31650d427fac::t_be8582d192cc7f 1-5
+packages/parse5-sax-parser/lib/parser-feedback-simulator.ts
+  s_5b31650d427fac::t_0391e4245ce8d6 141-147,195-196,229-230
+packages/parse5-sax-parser/test/sax-parser.test.ts
+  s_5b31650d427fac::t_540a9cc828a0bf 293-305
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "72edc39d4087ae554a9f0b4bf1cda27c48f4e6ac",
+  "prompts": {},
+  "sessions": {
+    "s_5b31650d427fac": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "685abb1a-4a10-4528-a874-1281b2254f99",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
