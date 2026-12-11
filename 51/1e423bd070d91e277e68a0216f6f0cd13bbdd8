@@ -1,0 +1,39 @@
+.github/workflows/release.yml
+  s_1565079e6049c1::t_44f33caac76c4d 103-116,142,144-180
+  s_d48f21bc3e3e4e::t_0b143b3b717da4 54,60-61,71-102,182,187-188
+  s_bb728d9974b709::t_d940a9f4c85e80 119-141
+  s_1565079e6049c1::t_f318183546c3b2 143
+  s_d48f21bc3e3e4e::t_9449a26332169b 183-185
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "511e423bd070d91e277e68a0216f6f0cd13bbdd8",
+  "prompts": {},
+  "sessions": {
+    "s_1565079e6049c1": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "eed8cb76-9b86-424a-9c2d-092e6ae44746",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_bb728d9974b709": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "4b2c3182-3f61-4856-a608-6372253ce8c7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": null
+    },
+    "s_d48f21bc3e3e4e": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2652a-574e-7300-9091-b397b8d063e8",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
