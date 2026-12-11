@@ -1,5 +1,5 @@
 .changeset/sax-newline-after-intervening-tag.md
-  s_af11942162ed1c::t_114ccdc79b6a6d 1-5
+  s_af11942162ed1c::t_114ccdc79b6a6d 1-5,1-4
 packages/parse5-sax-parser/lib/parser-feedback-simulator.ts
   s_bcb01f4256e7bc::t_c01aa0f5292d52 143,250
 packages/parse5-sax-parser/test/sax-parser.test.ts
