@@ -214,11 +214,15 @@ export function generateParsingTests(
     }: { withoutErrors?: boolean; expectErrors?: string[]; suitePath?: URL },
     parse: ParseMethod<TreeAdapterTypeMap>,
 ): void {
+    const isDefaultSuite = suitePath.href === treePath.href;
+    const errorExpectations = isDefaultSuite
+        ? (JSON.parse(fs.readFileSync(errorExpectationsPath, 'utf8')) as ParserErrorExpectations)
+        : null;
+
     generateTestsForEachTreeAdapter(name, (treeAdapter) => {
         const errorsToExpect = new Set(expectErrors);
 
         const tests = loadTreeConstructionTestData(suitePath, treeAdapter);
-        const isDefaultSuite = suitePath.href === treePath.href;
 
         if (isDefaultSuite) {
             tests.push(...loadTreeConstructionTestData(regressionPath, treeAdapter));
@@ -226,12 +230,8 @@ export function generateParsingTests(
 
         // The upstream corpus has additional cases without a parse5 error oracle.
         // An explicit empty error list is still asserted, unlike a missing record.
-        const errorTests = isDefaultSuite
-            ? addParserErrorExpectations(
-                  tests,
-                  treeAdapter,
-                  JSON.parse(fs.readFileSync(errorExpectationsPath, 'utf8')) as ParserErrorExpectations,
-              )
+        const errorTests = errorExpectations
+            ? addParserErrorExpectations(tests, treeAdapter, errorExpectations)
             : new Set(tests);
 
         for (const test of tests) {
