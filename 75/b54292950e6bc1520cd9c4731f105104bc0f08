@@ -1,0 +1,31 @@
+packages/parse5/lib/parser/index.ts
+  s_ebfc56529b7aa7::t_d055cc411af67c 217-219
+packages/parse5/lib/parser/index.test.ts
+  s_ebfc56529b7aa7::t_caa908f9548376 119-125
+.changeset/non-element-fragment-context.md
+  s_a312fc672c2667::t_ddc23a2fb5b88b 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "75b54292950e6bc1520cd9c4731f105104bc0f08",
+  "prompts": {},
+  "sessions": {
+    "s_a312fc672c2667": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "f0600ad2-d9c1-4157-866e-a00a80b26847",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_ebfc56529b7aa7": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "e27ff939-ce56-4ea6-b37c-bf5e59ff5c53",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
