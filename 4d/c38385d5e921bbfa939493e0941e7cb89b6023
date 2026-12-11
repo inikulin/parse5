@@ -1,0 +1,18 @@
+packages/parse5/lib/parser/index.test.ts
+  h_c09f8bd1046292 241-255,331-341
+packages/parse5/lib/parser/index.ts
+  h_c09f8bd1046292 343-344,347-348
+packages/parse5/lib/tokenizer/index.ts
+  h_c09f8bd1046292 204-215,2248-2250
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "4dc38385d5e921bbfa939493e0941e7cb89b6023",
+  "prompts": {},
+  "humans": {
+    "h_c09f8bd1046292": {
+      "author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
