@@ -74,8 +74,8 @@ const defaultOpts: InternalOptions<DefaultTreeAdapterMap> = { treeAdapter: defau
  * }
  * ```
  *
- * @param node Node to serialize.
- * @param options Serialization options.
+ * @param node - Node to serialize.
+ * @param options - Serialization options.
  */
 export function serialize<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
     node: T['parentNode'],
@@ -117,8 +117,8 @@ export function serialize<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
  * }
  * ```
  *
- * @param node Node to serialize.
- * @param options Serialization options.
+ * @param node - Node to serialize.
+ * @param options - Serialization options.
  */
 export function serializeOuter<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
     node: T['node'],

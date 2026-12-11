@@ -3,7 +3,7 @@ import { defineConfig } from 'oxlint';
 /**
  * Rules turned off (each group says why they do not fit this code).
  *
- * @param rules The names of the rules.
+ * @param rules - The names of the rules.
  * @returns The rules, each turned off.
  */
 const off = (...rules: string[]): Record<string, 'off'> => Object.fromEntries(rules.map((rule) => [rule, 'off']));

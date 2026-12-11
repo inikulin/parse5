@@ -50,7 +50,7 @@ export class SAXParser extends Transform implements TokenHandler {
     protected tokenizer: Tokenizer;
 
     /**
-     * @param options Parsing options.
+     * @param options - Parsing options.
      */
     constructor(options: SAXParserOptions = {}) {
         super({ encoding: 'utf8', decodeStrings: false });
@@ -295,8 +295,8 @@ export interface SAXParser {
     /**
      * Base event handler.
      *
-     * @param event Name of the event
-     * @param handler Event handler
+     * @param event - Name of the event
+     * @param handler - Event handler
      */
     // oxlint-disable-next-line typescript/no-explicit-any
     on(event: string, handler: (...args: any[]) => void): this;

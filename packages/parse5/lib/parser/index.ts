@@ -1190,7 +1190,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
      * could lead to false positives. To avoid this, `_processStartTag` is used
      * for nested calls.
      *
-     * @param token The token to process.
+     * @param token - The token to process.
      * @protected
      */
     _processStartTag(token: TagToken): void {

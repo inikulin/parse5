@@ -42,8 +42,8 @@ export { Tokenizer, type TokenizerOptions, TokenizerMode, type TokenHandler } fr
 /**
  * Parses an HTML string.
  *
- * @param html Input HTML string.
- * @param options Parsing options.
+ * @param html - Input HTML string.
+ * @param options - Parsing options.
  * @returns Document
  *
  * @example
@@ -81,9 +81,9 @@ export function parse<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
  * console.log(trFragment.childNodes[0].childNodes[0].tagName); //> 'td'
  * ```
  *
- * @param fragmentContext Parsing context element. If specified, given fragment will be parsed as if it was set to the context element's `innerHTML` property.
- * @param html Input HTML fragment string.
- * @param options Parsing options.
+ * @param fragmentContext - Parsing context element. If specified, given fragment will be parsed as if it was set to the context element's `innerHTML` property.
+ * @param html - Input HTML fragment string.
+ * @param options - Parsing options.
  * @returns DocumentFragment
  */
 export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
