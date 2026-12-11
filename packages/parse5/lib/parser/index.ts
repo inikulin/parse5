@@ -2695,7 +2695,11 @@ function formEndTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>): void {
         p.formElement = null;
     }
 
-    if ((formElement || inTemplate) && p.openElements.hasInScope($.FORM)) {
+    if (
+        (formElement || inTemplate) &&
+        p.openElements.hasInScope($.FORM) &&
+        (inTemplate || p.openElements.hasInScope($.FORM, formElement))
+    ) {
         p.openElements.generateImpliedEndTags();
 
         if (inTemplate) {
