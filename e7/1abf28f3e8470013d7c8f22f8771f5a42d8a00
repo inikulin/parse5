@@ -1,0 +1,19 @@
+packages/parse5-sax-parser/test/sax-parser.test.ts
+  s_ff6c212e1a6a64::t_9e5236a352eed7 289
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "e71abf28f3e8470013d7c8f22f8771f5a42d8a00",
+  "prompts": {},
+  "sessions": {
+    "s_ff6c212e1a6a64": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "95c68bd8-0b83-4999-a89a-f74568c4e474",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
