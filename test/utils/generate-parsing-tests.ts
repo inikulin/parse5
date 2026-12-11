@@ -146,10 +146,15 @@ function getTestIdentity<T extends TreeAdapterTypeMap>(test: DatFile<T>, treeAda
     return JSON.stringify([test.input, context, test.scriptingEnabled, test.disableEntitiesDecoding]);
 }
 
+interface ParserErrorExpectations {
+    sourceCaseCount: number;
+    cases: ParserErrorExpectation[];
+}
+
 export function addParserErrorExpectations<T extends TreeAdapterTypeMap>(
     tests: TreeConstructionTestData<T>[],
     treeAdapter: TreeAdapter<T>,
-    { sourceCaseCount, cases }: { sourceCaseCount: number; cases: ParserErrorExpectation[] },
+    { sourceCaseCount, cases }: ParserErrorExpectations,
 ): Set<TreeConstructionTestData<T>> {
     const expectations = new Map<string, ParserErrorExpectation>();
     const sources = new Set<string>();
@@ -185,14 +190,15 @@ export function addParserErrorExpectations<T extends TreeAdapterTypeMap>(
 
         if (entry) {
             test.expectedErrors = entry.errors;
+
             coveredTests.add(test);
             unused.delete(key);
         }
     }
 
     if (unused.size > 0) {
-        const sources = [...unused].flatMap((key) => expectations.get(key)!.sources);
-        throw new Error(`Unmatched parser error expectations: ${sources.join(', ')}`);
+        const unmatchedSources = [...unused].flatMap((key) => expectations.get(key)!.sources);
+        throw new Error(`Unmatched parser error expectations: ${unmatchedSources.join(', ')}`);
     }
 
     return coveredTests;
@@ -221,7 +227,11 @@ export function generateParsingTests(
         // The upstream corpus has additional cases without a parse5 error oracle.
         // An explicit empty error list is still asserted, unlike a missing record.
         const errorTests = isDefaultSuite
-            ? addParserErrorExpectations(tests, treeAdapter, JSON.parse(fs.readFileSync(errorExpectationsPath, 'utf8')))
+            ? addParserErrorExpectations(
+                  tests,
+                  treeAdapter,
+                  JSON.parse(fs.readFileSync(errorExpectationsPath, 'utf8')) as ParserErrorExpectations,
+              )
             : new Set(tests);
 
         for (const test of tests) {
