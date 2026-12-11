@@ -84,7 +84,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
     }
 
     /**
-     * @param options Parsing options.
+     * @param options - Parsing options.
      */
     constructor(
         options?: ParserOptions<T>,
@@ -176,7 +176,7 @@ export interface ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterM
      * parser.end('<script src="example.com/script.js"></script>');
      * ```
      *
-     * @param event Name of the event
+     * @param event - Name of the event
      * @param handler
      */
     on(
@@ -186,8 +186,8 @@ export interface ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterM
     /**
      * Base event handler.
      *
-     * @param event Name of the event
-     * @param handler Event handler
+     * @param event - Name of the event
+     * @param handler - Event handler
      */
     // oxlint-disable-next-line typescript/no-explicit-any
     on(event: string, handler: (...args: any[]) => void): this;

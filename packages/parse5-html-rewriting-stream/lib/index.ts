@@ -183,8 +183,8 @@ export interface RewritingStream {
     /**
      * Base event handler.
      *
-     * @param event Name of the event
-     * @param handler Event handler
+     * @param event - Name of the event
+     * @param handler - Event handler
      */
     // oxlint-disable-next-line typescript/no-explicit-any
     on(event: string, handler: (...args: any[]) => void): this;

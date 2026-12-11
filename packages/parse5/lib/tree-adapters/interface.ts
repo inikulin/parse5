@@ -305,22 +305,22 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
      * Optional callback invoked after an element is created from a token and before it is inserted. This exposes the
      * parser state needed to establish a form-associated element's parser-established form owner.
      *
-     * @param element The created element.
-     * @param context Relevant parser state at the time of creation.
+     * @param element - The created element.
+     * @param context - Relevant parser state at the time of creation.
      */
     onElementCreated?: (element: T['element'], context: ElementCreationContext<T>) => void;
 
     /**
      * Optional callback for elements being pushed to the stack of open elements.
      *
-     * @param element The element being pushed to the stack of open elements.
+     * @param element - The element being pushed to the stack of open elements.
      */
     onItemPush?: (item: T['element']) => void;
 
     /**
      * Optional callback for elements being popped from the stack of open elements.
      *
-     * @param item The element being popped.
+     * @param item - The element being popped.
      */
     onItemPop?: (item: T['element'], newTop: T['parentNode']) => void;
 }
