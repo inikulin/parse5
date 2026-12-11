@@ -1,0 +1,29 @@
+packages/parse5-html-rewriting-stream/lib/index.ts
+  s_803c7f838b2674::t_d95b594957b738 114-116
+.changeset/rewriting-stream-raw-html-copy.md
+  s_92c78f49ad79bc::t_382db46a54273b 1-5
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "b1a7c7c5ef242abddd6191d9a0bdd6f4eb0eac44",
+  "prompts": {},
+  "sessions": {
+    "s_803c7f838b2674": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c92a2979-ad99-4ee4-afc8-f3674bf6352b",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    },
+    "s_92c78f49ad79bc": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "d9938b0a-8c09-4857-9470-94796aab22bf",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
