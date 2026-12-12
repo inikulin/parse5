@@ -1,0 +1,19 @@
+.github/workflows/release.yml
+  s_780e97e78b0d69::t_d29e404e6af2f1 54,58-83,87-88,98-102,105
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "6618c8d6c5f06bc10068e696234ed77a106126ff",
+  "prompts": {},
+  "sessions": {
+    "s_780e97e78b0d69": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a2697c-e011-74b1-a28e-3f66493a473c",
+        "model": "gpt-6.3-astra"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
