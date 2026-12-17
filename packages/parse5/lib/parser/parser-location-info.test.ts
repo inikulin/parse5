@@ -286,6 +286,48 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.ok(location);
         assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<form action="x">');
     });
+
+    for (const [html, tagName, expectedText] of [
+        // Controls: the ignored newline is the whole token.
+        ['<pre>\nfoo</pre>', 'pre', 'foo'],
+        ['<textarea>\nfoo</textarea>', 'textarea', 'foo'],
+        // The ignored newline and the text share a token.
+        ['<pre>\n\nfoo</pre>', 'pre', '\nfoo'],
+        ['<textarea>\n\nfoo</textarea>', 'textarea', '\nfoo'],
+        ['<listing>\n\nfoo</listing>', 'listing', '\nfoo'],
+        ['<pre>\n \nfoo</pre>', 'pre', ' \nfoo'],
+        ['<pre>\r\n\r\nfoo</pre>', 'pre', '\nfoo'],
+        ['<pre>\n\r\nfoo</pre>', 'pre', '\nfoo'],
+        ['<pre>\r\rfoo</pre>', 'pre', '\nfoo'],
+        ['<p>a</p><pre>\n\nfoo</pre>', 'pre', '\nfoo'],
+    ] as const) {
+        it(`Location of the text after the newline ignored at the start of <${tagName}>: ${JSON.stringify(html)}`, () => {
+            const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+            const element = treeAdapter
+                .getChildNodes(fragment)
+                .find((node) => treeAdapter.getTagName(node) === tagName)!;
+            const text = treeAdapter.getChildNodes(element)[0];
+            const location = treeAdapter.getNodeSourceCodeLocation(text);
+            const firstNewline = /[\r\n]/.exec(html)!;
+            // The text starts right after the ignored newline, which the source writes as LF, CR or CRLF.
+            const expectedStartOffset = firstNewline.index + (html.startsWith('\r\n', firstNewline.index) ? 2 : 1);
+
+            assert.strictEqual(treeAdapter.getTextNodeContent(text), expectedText);
+            assert.ok(location);
+            assert.strictEqual(
+                location.startOffset,
+                expectedStartOffset,
+                'startOffset should point to the first character of the text',
+            );
+            assert.strictEqual(location.startLine, 2);
+            assert.strictEqual(location.startCol, 1);
+            assert.strictEqual(location.endOffset, html.lastIndexOf('</'));
+            assert.strictEqual(
+                html.substring(location.startOffset, location.endOffset).replace(/\r\n?/g, '\n'),
+                expectedText,
+            );
+        });
+    }
 });
 
 describe('location-info-parser', () => {
