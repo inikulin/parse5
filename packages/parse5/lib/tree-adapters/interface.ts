@@ -88,7 +88,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     /**
      * Creates an element node.
      *
-     * @param tagName - Tag name of the element.
+     * @param tagName - The local name of the element, e.g. `div` in HTML or `linearGradient` in SVG.
      * @param namespaceURI - Namespace of the element.
      * @param attrs - Attribute name-value pair array. Foreign attributes may contain `namespace` and `prefix` fields as well.
      */
@@ -180,7 +180,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     getParentNode(node: T['node']): T['parentNode'] | null;
 
     /**
-     * Returns the given element's tag name.
+     * Returns the given element's local name.
      *
      * @param element - Element.
      */
