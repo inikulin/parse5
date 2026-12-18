@@ -1,0 +1,23 @@
+packages/parse5/lib/parser/parser-error-expectations.test.ts
+  s_22b1c004bec91c::t_16ad3f48120706 46,72-74
+test/data/parser-errors/README.md
+  s_22b1c004bec91c::t_9f4c762345cfed 40-42
+test/utils/generate-parsing-tests.ts
+  s_22b1c004bec91c::t_6f633556a194b2 156
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "7eda669a20c3d4330bb5019faca8b33f35873101",
+  "prompts": {},
+  "sessions": {
+    "s_22b1c004bec91c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "c094845a-cdd3-4c9b-b697-f9709a68a55f",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Felix Boehm <188768+fb55@users.noreply.github.com>"
+    }
+  }
+}
