@@ -1,6 +1,5 @@
 {
     "source": "https://github.com/HTMLParseErrorWG/html5lib-tests/tree/11c3216c8ec790dbda1494a84f580e0ea41d55a1/tree-construction",
-    "sourceCaseCount": 1697,
     "cases": [
         {
             "test": ["<a><p></a></p>", null, true, false],

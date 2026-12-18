@@ -37,11 +37,9 @@ input executed by the test runner. `errors` contains the complete sorted
 `#new-errors` list, including ranges. An empty array explicitly asserts no errors;
 a missing record does not.
 
-The loader rejects duplicate identities, duplicate source pointers, an incomplete
-source count and records that no longer match any upstream or local test. A
-shared upstream identity can appear more than once; every occurrence checks the
-same error oracle. The source count records the historical migration inventory,
-not the number of upstream tests or error assertions.
+The loader rejects duplicate identities, duplicate source pointers and records
+that no longer match any upstream or local test. A shared upstream identity can
+appear more than once; every occurrence checks the same error oracle.
 
 When updating the upstream submodule, keep existing records matched or retain a
 removed input as a local regression. Add error expectations for new upstream

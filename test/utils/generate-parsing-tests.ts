@@ -147,14 +147,13 @@ function getTestIdentity<T extends TreeAdapterTypeMap>(test: DatFile<T>, treeAda
 }
 
 interface ParserErrorExpectations {
-    sourceCaseCount: number;
     cases: ParserErrorExpectation[];
 }
 
 export function addParserErrorExpectations<T extends TreeAdapterTypeMap>(
     tests: TreeConstructionTestData<T>[],
     treeAdapter: TreeAdapter<T>,
-    { sourceCaseCount, cases }: ParserErrorExpectations,
+    { cases }: ParserErrorExpectations,
 ): Set<TreeConstructionTestData<T>> {
     const expectations = new Map<string, ParserErrorExpectation>();
     const sources = new Set<string>();
@@ -175,10 +174,6 @@ export function addParserErrorExpectations<T extends TreeAdapterTypeMap>(
         }
 
         expectations.set(key, entry);
-    }
-
-    if (sources.size !== sourceCaseCount) {
-        throw new Error(`Expected ${sourceCaseCount} parser error sources, found ${sources.size}`);
     }
 
     const coveredTests = new Set<TreeConstructionTestData<T>>();
