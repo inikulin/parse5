@@ -119,6 +119,24 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.ok(treeAdapter.getNodeSourceCodeLocation(firstChild)?.attrs?.['test-attr']);
     });
 
+    it('Regression - attribute location ends after its quoted value when whitespace is missing (GH-1899)', () => {
+        const testCases: [string, string, string][] = [
+            ['<g id="a"class="y"></g>', 'id="a"', 'class="y"'],
+            ["<g id='a'class='y'></g>", "id='a'", "class='y'"],
+        ];
+
+        for (const [html, id, classAttr] of testCases) {
+            const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+            const g = treeAdapter.getChildNodes(fragment)[0];
+            const attrs = treeAdapter.getNodeSourceCodeLocation(g)?.attrs;
+
+            assert.ok(attrs);
+            assert.strictEqual(html.slice(attrs['id'].startOffset, attrs['id'].endOffset), id);
+            assert.strictEqual(attrs['id'].endCol, attrs['id'].endOffset + 1);
+            assert.strictEqual(html.slice(attrs['class'].startOffset, attrs['class'].endOffset), classAttr);
+        }
+    });
+
     it('Regression - location line incorrect when a character is unconsumed (GH-151)', () => {
         const html = outdent`
           <html><body><script>
