@@ -250,12 +250,14 @@ export class Tokenizer {
                 this.preprocessor.pos = this.entityStartPos + consumed - 1;
 
                 if (!this._isCharacterReferenceInAttribute()) {
+                    // A new character token starts at the `&`, not at the last code unit of the reference.
                     this._ensureCharacterToken(
                         isWhitespace(cp)
                             ? TokenType.WHITESPACE_CHARACTER
                             : cp === $.NULL
                               ? TokenType.NULL_CHARACTER
                               : TokenType.CHARACTER,
+                        consumed - 1,
                     );
                 }
 
@@ -824,16 +826,19 @@ export class Tokenizer {
     //1)TokenType.NULL_CHARACTER - \u0000-character sequences (e.g. '\u0000\u0000\u0000')
     //2)TokenType.WHITESPACE_CHARACTER - any whitespace/new-line character sequences (e.g. '\n  \r\t   \f')
     //3)TokenType.CHARACTER - any character sequence which don't belong to groups 1 and 2 (e.g. 'abcdef1234@@#$%^')
-    /** Make the current character token one of `type`, emitting the current one if it has another type. */
-    protected _ensureCharacterToken(type: CharacterToken['type']): void {
+    /**
+     * Make the current character token one of `type`, emitting the current one if it has another type.
+     * A new token starts `cpOffset` code units before the current input position; these stay in the buffer.
+     */
+    protected _ensureCharacterToken(type: CharacterToken['type'], cpOffset = 0): void {
         if (this.currentCharacterToken) {
             if (this.currentCharacterToken.type === type) {
                 return;
             }
 
-            this.currentLocation = this.getCurrentLocation(0);
+            this.currentLocation = this.getCurrentLocation(cpOffset);
             this._emitCurrentCharacterToken(this.currentLocation);
-            this.preprocessor.dropParsedChunk();
+            this.preprocessor.dropParsedChunk(cpOffset);
         }
 
         this._createCharacterToken(type);

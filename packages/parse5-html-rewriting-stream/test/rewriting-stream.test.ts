@@ -451,3 +451,18 @@ it('excludes a discarded EOF tag from raw text after a flush', async () => {
     await finished(rewriter);
     assert.equal(raw, text);
 });
+
+it.each([
+    ['after whitespace', `<p>${' '.repeat(70_000)}&amp;tail</p>`],
+    ['that becomes whitespace', `${'a'.repeat(70_000)}&#32;tail`],
+    ['after the newline that is ignored after <pre>', `<pre>\n${'\n'.repeat(70_000)}&lt;b&gt;</pre>`],
+])('keeps the raw source of a character reference %s', async (_label, src) => {
+    const rewriter = new RewritingStream();
+    let output = '';
+    rewriter.on('data', (data: string) => {
+        output += data;
+    });
+    rewriter.end(src);
+    await finished(rewriter);
+    assert.equal(output, src);
+});
