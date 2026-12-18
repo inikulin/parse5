@@ -180,9 +180,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     getParentNode(node: T['node']): T['parentNode'] | null;
 
     /**
-     * Returns the tag name passed to `createElement`, preserving its case.
-     * For a DOM adapter, use `element.localName`. The DOM's `element.tagName` can uppercase HTML names.
-     * The serializer writes the returned name directly, without adding a namespace prefix.
+     * Returns the given element's local name.
      *
      * @param element - Element.
      */
