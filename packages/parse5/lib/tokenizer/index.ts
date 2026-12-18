@@ -225,6 +225,17 @@ export class Tokenizer {
 
     protected currentLocation: Location | null;
     protected currentCharacterToken: CharacterToken | null = null;
+    /**
+     * Number of source code units of the character reference that started the current character token, or `0` if the
+     * token was not started by a reference (or there is no current token). A reference contains no line break, so
+     * this is also the number of columns the reference occupies.
+     *
+     * Read by the parser, which uses it to start a token after an ignored leading newline that came from a
+     * character reference.
+     *
+     * @internal
+     */
+    public leadingCharacterReferenceLength = 0;
     protected currentToken: Token | null = null;
     protected currentAttr: Attribute = { name: '', value: '' };
     private currentAttrLocation: Location | null = null;
@@ -250,13 +261,19 @@ export class Tokenizer {
                 this.preprocessor.pos = this.entityStartPos + consumed - 1;
 
                 if (!this._isCharacterReferenceInAttribute()) {
-                    this._ensureCharacterToken(
-                        isWhitespace(cp)
-                            ? TokenType.WHITESPACE_CHARACTER
-                            : cp === $.NULL
-                              ? TokenType.NULL_CHARACTER
-                              : TokenType.CHARACTER,
-                    );
+                    const type = isWhitespace(cp)
+                        ? TokenType.WHITESPACE_CHARACTER
+                        : cp === $.NULL
+                          ? TokenType.NULL_CHARACTER
+                          : TokenType.CHARACTER;
+                    // `_ensureCharacterToken` only creates a token if there is none of this type yet.
+                    const startsToken = this.currentCharacterToken?.type !== type;
+
+                    this._ensureCharacterToken(type);
+
+                    if (startsToken) {
+                        this.leadingCharacterReferenceLength = consumed;
+                    }
                 }
 
                 this._extendRunWith(String.fromCodePoint(cp), 0);
@@ -583,6 +600,7 @@ export class Tokenizer {
                 this.currentLocation.startOffset++;
             }
         }
+        this.leadingCharacterReferenceLength = 0;
         this.currentCharacterToken = {
             type,
             chars: '',
