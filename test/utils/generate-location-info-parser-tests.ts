@@ -1,6 +1,7 @@
 import { it, assert } from 'vitest';
 import * as fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { type TreeAdapterTypeMap, type TreeAdapter, type ParserOptions, type Token, serializeOuter } from 'parse5';
 import {
     removeNewLines,
@@ -48,8 +49,8 @@ export function assertStartTagLocation(
     html: string,
     lines: string[],
 ): void {
-    assert.ok(location.startTag, 'Expected startTag to be defined');
-    const startTag = location.startTag!;
+    const { startTag } = location;
+    assert.ok(startTag, 'Expected startTag to be defined');
     const length = startTag.endOffset - startTag.startOffset;
     const expected = serializedNode.substring(0, length);
 
@@ -63,8 +64,8 @@ function assertEndTagLocation(
     html: string,
     lines: string[],
 ): void {
-    assert.ok(location.endTag, 'Expected endTag to be defined');
-    const endTag = location.endTag!;
+    const { endTag } = location;
+    assert.ok(endTag, 'Expected endTag to be defined');
     const length = endTag.endOffset - endTag.startOffset;
     const expected = serializedNode.slice(-length);
 
@@ -79,7 +80,7 @@ function assertAttrsLocation(
 ): void {
     assert.ok(location.attrs, 'Expected attrs to be defined');
 
-    for (const attr of Object.values(location.attrs!)) {
+    for (const attr of Object.values(location.attrs)) {
         const expected = serializedNode.slice(
             attr.startOffset - location.startOffset,
             attr.endOffset - location.startOffset,
@@ -101,11 +102,11 @@ export function assertNodeLocation(
 }
 
 function loadParserLocationInfoTestData(): { name: string; data: string }[] {
-    const dataDirPath = new URL('../data/location-info', import.meta.url);
+    const dataDirPath = fileURLToPath(new URL('../data/location-info', import.meta.url));
     const testSetFileDirs = fs.readdirSync(dataDirPath);
 
     return testSetFileDirs.map((dirName) => {
-        const dataFilePath = path.join(dataDirPath.pathname, dirName, 'data.html');
+        const dataFilePath = path.join(dataDirPath, dirName, 'data.html');
         const data = fs.readFileSync(dataFilePath).toString();
 
         return {

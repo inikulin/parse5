@@ -39,6 +39,7 @@ export interface SAXParserOptions {
  *     });
  * ```
  */
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- The stream class merges with an interface that describes its event overloads.
 export class SAXParser extends Transform implements TokenHandler {
     protected options: SAXParserOptions;
     /** @internal */
@@ -49,7 +50,7 @@ export class SAXParser extends Transform implements TokenHandler {
     protected tokenizer: Tokenizer;
 
     /**
-     * @param options Parsing options.
+     * @param options - Parsing options.
      */
     constructor(options: SAXParserOptions = {}) {
         super({ encoding: 'utf8', decodeStrings: false });
@@ -123,12 +124,17 @@ export class SAXParser extends Transform implements TokenHandler {
     protected _transformChunk(chunk: string): string {
         if (!this.stopped) {
             this.tokenizer.write(chunk, this.lastChunkWritten);
+            this.tokenizer.flushCurrentCharacterToken();
         }
         return chunk;
     }
 
     /** @internal */
     onCharacter({ chars, location }: Token.CharacterToken): void {
+        // After a chunk-boundary flush the tokenizer continues with an empty text token, which arrives here without
+        // characters. It is dropped unless its source range covers something (CDATA delimiters, a tag dropped at
+        // EOF), which the rewriting stream still has to forward.
+        if (chars.length === 0 && (!location || location.startOffset === location.endOffset)) return;
         if (this.pendingText === null) {
             this.pendingText = { text: chars, sourceCodeLocation: location };
         } else {
@@ -274,6 +280,7 @@ export interface Doctype extends SaxToken {
     systemId: string | null;
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- needed to augment strongly typed event handlers
 export interface SAXParser {
     /** Raised when the parser encounters a start tag. */
     on(event: 'startTag', listener: (startTag: StartTag) => void): this;
@@ -288,9 +295,9 @@ export interface SAXParser {
     /**
      * Base event handler.
      *
-     * @param event Name of the event
-     * @param handler Event handler
+     * @param event - Name of the event
+     * @param handler - Event handler
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     on(event: string, handler: (...args: any[]) => void): this;
 }

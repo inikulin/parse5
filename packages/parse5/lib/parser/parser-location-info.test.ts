@@ -36,6 +36,32 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.strictEqual(html.substring(firstPLocation.startOffset, firstPLocation.endOffset), '<p>1');
     });
 
+    it('Regression - endOffset of an element closed by a text token', () => {
+        const html = '<head><title>x</title>Hello';
+
+        const document = parse(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const htmlElement = treeAdapter.getChildNodes(document)[0];
+        const head = treeAdapter.getChildNodes(htmlElement)[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(head);
+
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<head><title>x</title>');
+        assert.strictEqual(location.endCol, location.endOffset + 1);
+    });
+
+    it('Regression - endOffset of a text element left open at the end of the input', () => {
+        const html = '<div><script>x';
+
+        const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const div = treeAdapter.getChildNodes(fragment)[0];
+        const script = treeAdapter.getChildNodes(div)[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(script);
+
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<script>x');
+        assert.strictEqual(location.endCol, html.length + 1);
+    });
+
     it('Regression - Incorrect LocationInfo.endOffset for element with closing tag (GH-159)', () => {
         const html = '<i>1</i>2';
 
@@ -115,6 +141,14 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
 
         assert.strictEqual(treeAdapter.getTagName(scriptEl), 'script');
         assert.equal(scriptLocation?.endTag?.startLine, 4);
+    });
+
+    it('counts a newline after an ampersand once', () => {
+        const fragment = parseFragment('a &\n<b></b>', { treeAdapter, sourceCodeLocationInfo: true });
+        const bEl = treeAdapter.getChildNodes(fragment)[1];
+
+        assert.strictEqual(treeAdapter.getTagName(bEl), 'b');
+        assert.equal(treeAdapter.getNodeSourceCodeLocation(bEl)?.startLine, 2);
     });
 
     it('Regression - location.startTag should be available if end tag is missing (GH-181)', () => {
@@ -231,6 +265,26 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.ok(htmlLocation && bodyLocation);
         assert.strictEqual(htmlLocation.endOffset, html.length);
         assert.strictEqual(bodyLocation.endOffset, html.length);
+    });
+
+    it('Should keep the end of <head> when it is re-opened for an element after </head>', () => {
+        const html = '<head></head>\n<script></script>';
+        const document = parse(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const head = treeAdapter.getChildNodes(treeAdapter.getChildNodes(document)[0])[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(head);
+
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<head></head>');
+    });
+
+    it('Should end a <form> in a table after its start tag', () => {
+        const html = '<table><form action="x"><tr>';
+        const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const form = treeAdapter.getChildNodes(treeAdapter.getChildNodes(fragment)[0])[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(form);
+
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<form action="x">');
     });
 });
 

@@ -1,7 +1,7 @@
 import { it, assert, describe } from 'vitest';
 import { html, parse, parseFragment, serialize, serializeOuter, type DefaultTreeAdapterMap } from 'parse5';
 import { generateSerializerTests } from 'parse5-test-utils/utils/generate-serializer-tests.js';
-import { treeAdapters } from 'parse5-test-utils/utils/common.js';
+import { treeAdapters, generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
 
 generateSerializerTests('serializer', 'Serializer', serialize);
 
@@ -27,9 +27,9 @@ describe('serializer', () => {
             const document = parseFragment('<div><button>Hello</button></div>');
             const div = document.childNodes[0];
             assert.ok(treeAdapters.default.isElementNode(div));
-            const html = serializeOuter(div);
+            const serialized = serializeOuter(div);
 
-            assert.equal(html, '<div><button>Hello</button></div>');
+            assert.equal(serialized, '<div><button>Hello</button></div>');
         });
     });
 
@@ -37,9 +37,9 @@ describe('serializer', () => {
         const document = parseFragment('<template><button>Hello</button></template>');
         const template = document.childNodes[0];
         assert.ok(treeAdapters.default.isElementNode(template));
-        const html = serialize(template);
+        const serialized = serialize(template);
 
-        assert.equal(html, '<button>Hello</button>');
+        assert.equal(serialized, '<button>Hello</button>');
     });
 
     it('serializes the children of void elements as the empty string (GH-289)', () => {
@@ -61,5 +61,18 @@ describe('serializer', () => {
         const unknown = {} as never;
         assert.strictEqual(serialize(unknown), '');
         assert.strictEqual(serializeOuter(unknown), '');
+    });
+});
+
+generateTestsForEachTreeAdapter('deep serialization', (treeAdapter) => {
+    it.each(['serialize', 'serializeOuter'])('%s does not recurse', (method) => {
+        const opening = '<x>'.repeat(20_000);
+        const fragment = parseFragment(`${opening}text`, { treeAdapter });
+        const expected = `${opening}text${'</x>'.repeat(20_000)}`;
+        const actual =
+            method === 'serialize'
+                ? serialize(fragment, { treeAdapter })
+                : serializeOuter(treeAdapter.getChildNodes(fragment)[0], { treeAdapter });
+        assert.equal(actual, expected);
     });
 });

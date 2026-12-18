@@ -19,7 +19,7 @@ export class Preprocessor {
     public pos = -1;
     // NOTE: Initial `lastGapPos` is -2, to ensure `col` on initialisation is 0
     private lastGapPos = -2;
-    private gapStack: number[] = [];
+    private readonly gapStack: number[] = [];
     private skipNextNewLine = false;
     public lastChunkWritten = false;
     public endOfChunkHit = false;
@@ -30,7 +30,7 @@ export class Preprocessor {
     public droppedBufferSize = 0;
     public line = 1;
 
-    constructor(private handler: { onParseError?: ParserErrorHandler | null }) {}
+    constructor(private readonly handler: { onParseError?: ParserErrorHandler | null }) {}
 
     /** The column on the current line. If we just saw a gap (eg. a surrogate pair), return the index before. */
     public get col(): number {
@@ -82,7 +82,7 @@ export class Preprocessor {
         if (this.pos !== this.html.length - 1) {
             const nextCp = this.html.charCodeAt(this.pos + 1);
 
-            if (isSurrogatePair(nextCp)) {
+            if (!isSurrogatePair(cp) && isSurrogatePair(nextCp)) {
                 //NOTE: we have a surrogate pair. Peek pair character and recalculate code point.
                 this.pos++;
 
@@ -109,17 +109,21 @@ export class Preprocessor {
         return this.pos > this.bufferWaterline;
     }
 
-    public dropParsedChunk(): void {
+    /**
+     * Drop the parsed input, except for the current code point and the `keep` code units before it. The gap history is
+     * reset, so the kept units must contain no preprocessing gap.
+     */
+    public dropParsedChunk(keep = 0): void {
         if (this.willDropParsedChunk()) {
             // Retain the entire current code point, including both units of a surrogate pair.
-            const droppedSize = this.offset - this.droppedBufferSize;
+            const droppedSize = this.offset - this.droppedBufferSize - keep;
             this.html = this.html.substring(droppedSize);
             this.lineStartPos -= droppedSize;
             this.droppedBufferSize += droppedSize;
             this.pos -= droppedSize;
             this.lastGapPos = -2;
             this.gapStack.length = 0;
-            if (this.pos > 0) this._addGap();
+            if (this.pos > keep) this._addGap();
         }
     }
 

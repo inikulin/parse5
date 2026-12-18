@@ -1,6 +1,7 @@
+/* oxlint-disable typescript/switch-exhaustiveness-check -- The parser handles selected tags and tokens in some switches. */
 import { Tokenizer, TokenizerMode, type TokenHandler } from '../tokenizer/index.js';
 import { OpenElementStack, type StackHandler } from './open-element-stack.js';
-import { FormattingElementList, EntryType, type ElementEntry } from './formatting-element-list.js';
+import { FormattingElementList, EntryType, type ElementEntry, type Entry } from './formatting-element-list.js';
 import { defaultTreeAdapter, type DefaultTreeAdapterMap } from '../tree-adapters/default.js';
 import * as doctype from '../common/doctype.js';
 import * as foreignContent from '../common/foreign-content.js';
@@ -29,10 +30,32 @@ import {
     type LocationWithAttributes,
     type ElementLocation,
     type Attribute,
+    type Location,
 } from '../common/token.js';
 
 //Misc constants
+// Elements that can select an insertion mode when it is reset.
+const INSERTION_MODE_TAGS = [
+    $.TR,
+    $.TBODY,
+    $.THEAD,
+    $.TFOOT,
+    $.CAPTION,
+    $.COLGROUP,
+    $.TABLE,
+    $.FRAMESET,
+    $.SELECT,
+    $.TEMPLATE,
+    $.TD,
+    $.TH,
+    $.HEAD,
+    $.BODY,
+    $.HTML,
+];
 const HIDDEN_INPUT_TYPE = 'hidden';
+
+// For the integration-point check of elements whose attributes do not matter; never attached to a node.
+const EMPTY_ATTRS: readonly Attribute[] = [];
 
 //Adoption agency loops iteration count
 const AA_OUTER_LOOP_ITER = 8;
@@ -79,6 +102,11 @@ const TABLE_STRUCTURE_TAGS = new Set([$.TABLE, $.TBODY, $.TFOOT, $.THEAD, $.TR])
 interface InsertionLocation<T extends TreeAdapterTypeMap> {
     parent: T['parentNode'];
     beforeElement: T['element'] | null;
+}
+
+interface PendingText<T extends TreeAdapterTypeMap> extends InsertionLocation<T> {
+    chars: string;
+    location: Location | null;
 }
 
 export interface ParserOptions<T extends TreeAdapterTypeMap> {
@@ -132,6 +160,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     protected currentToken: Token | null = null;
     public options: Required<ParserOptions<T>>;
     public document: T['document'];
+    private pendingText: PendingText<T> | null = null;
 
     public constructor(
         options?: ParserOptions<T>,
@@ -157,7 +186,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         this.document = document ?? this.treeAdapter.createDocument();
 
         this.tokenizer = new Tokenizer(this.options, this);
-        this.activeFormattingElements = new FormattingElementList(this.treeAdapter);
+        this.activeFormattingElements = new FormattingElementList<T>();
 
         this.fragmentContextID = fragmentContext ? getTagID(this.treeAdapter.getTagName(fragmentContext)) : $.UNKNOWN;
         this._setContextModes(fragmentContext ?? this.document, this.fragmentContextID);
@@ -195,7 +224,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         const parser = new this(opts, documentMock, fragmentContext);
 
         if (parser.fragmentContextID === $.TEMPLATE) {
-            parser.tmplInsertionModeStack.unshift(InsertionMode.IN_TEMPLATE);
+            parser.tmplInsertionModeStack.push(InsertionMode.IN_TEMPLATE);
         }
 
         parser._initTokenizerForFragmentParsing();
@@ -207,7 +236,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
 
     public getFragment(): T['documentFragment'] {
-        const rootElement = this.treeAdapter.getFirstChild(this.document) as T['parentNode'];
+        const rootElement = this.treeAdapter.getFirstChild(this.document);
         const fragment = this.treeAdapter.createDocumentFragment();
 
         this._adoptNodes(rootElement, fragment);
@@ -239,8 +268,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     protected currentNotInHTML = false;
 
     /**
-     * The template insertion mode stack is maintained from the left.
-     * Ie. the topmost element will always have index 0.
+     * The topmost template insertion mode is the last element.
      *
      * @internal
      */
@@ -293,6 +321,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         }
 
         this.treeAdapter.onItemPop?.(node, this.openElements.current);
+        this.annotationXmlIntegrationPoints?.delete(node);
 
         if (isTop) {
             let current;
@@ -348,7 +377,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         let node = this.fragmentContext;
 
         while (node) {
-            if (this.treeAdapter.getTagName(node) === TN.FORM) {
+            if (this.treeAdapter.getTagName(node) === TN.FORM && this.treeAdapter.getNamespaceURI(node) === NS.HTML) {
                 this.formElement = node;
                 break;
             }
@@ -372,9 +401,14 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
             case $.XMP:
             case $.IFRAME:
             case $.NOEMBED:
-            case $.NOFRAMES:
-            case $.NOSCRIPT: {
+            case $.NOFRAMES: {
                 this.tokenizer.state = TokenizerMode.RAWTEXT;
+                break;
+            }
+            case $.NOSCRIPT: {
+                if (this.options.scriptingEnabled) {
+                    this.tokenizer.state = TokenizerMode.RAWTEXT;
+                }
                 break;
             }
             case $.SCRIPT: {
@@ -451,6 +485,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         attrs: Attribute[],
         intendedParent: T['parentNode'],
     ): T['element'] {
+        this._flushPendingText();
         const element = this.treeAdapter.createElement(tagName, namespaceURI, attrs);
 
         this.treeAdapter.onElementCreated?.(element, {
@@ -526,24 +561,51 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @protected */
     _insertCharacters(token: CharacterToken): void {
-        let parent;
-        let beforeElement;
+        if (token.chars.length === 0) return;
 
-        if (this._shouldFosterParentOnInsertion()) {
-            ({ parent, beforeElement } = this._findFosterParentingLocation());
+        const { parent, beforeElement } = this._getInsertionLocation();
 
-            if (beforeElement) {
-                this.treeAdapter.insertTextBefore(parent, token.chars, beforeElement);
-            } else {
-                this.treeAdapter.insertText(parent, token.chars);
-            }
-        } else {
-            parent = this.openElements.currentTmplContentOrNode;
-
-            this.treeAdapter.insertText(parent, token.chars);
+        if (
+            this.pendingText &&
+            (this.pendingText.parent !== parent || this.pendingText.beforeElement !== beforeElement)
+        ) {
+            this._flushPendingText();
         }
 
-        if (!token.location) return;
+        if (parent === this.document || (beforeElement && this.treeAdapter.getParentNode(beforeElement) !== parent)) {
+            return;
+        }
+
+        if (this.pendingText) {
+            this.pendingText.chars += token.chars;
+            if (this.pendingText.location && token.location) {
+                const { endLine, endCol, endOffset } = token.location;
+                Object.assign(this.pendingText.location, { endLine, endCol, endOffset });
+            }
+        } else {
+            this.pendingText = {
+                parent,
+                beforeElement,
+                chars: token.chars,
+                location: token.location && { ...token.location },
+            };
+        }
+    }
+
+    /** @internal */
+    _flushPendingText(): void {
+        if (!this.pendingText) return;
+
+        const { parent, beforeElement, chars, location } = this.pendingText;
+        this.pendingText = null;
+
+        if (beforeElement) {
+            this.treeAdapter.insertTextBefore(parent, chars, beforeElement);
+        } else {
+            this.treeAdapter.insertText(parent, chars);
+        }
+
+        if (!location) return;
 
         const siblings = this.treeAdapter.getChildNodes(parent);
         const textNodeIdx = beforeElement ? siblings.lastIndexOf(beforeElement) : siblings.length;
@@ -553,31 +615,43 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         const tnLoc = this.treeAdapter.getNodeSourceCodeLocation(textNode);
 
         if (tnLoc) {
-            const { endLine, endCol, endOffset } = token.location;
+            const { endLine, endCol, endOffset } = location;
             this.treeAdapter.updateNodeSourceCodeLocation(textNode, { endLine, endCol, endOffset });
         } else if (this.options.sourceCodeLocationInfo) {
-            this.treeAdapter.setNodeSourceCodeLocation(textNode, token.location);
+            this.treeAdapter.setNodeSourceCodeLocation(textNode, location);
         }
     }
 
     /** @protected */
     _adoptNodes(donor: T['parentNode'], recipient: T['parentNode']): void {
-        for (let child = this.treeAdapter.getFirstChild(donor); child; child = this.treeAdapter.getFirstChild(donor)) {
-            this.treeAdapter.detachNode(child);
+        // Detaching from the end keeps an array-backed child list from shifting once per child.
+        const children = [...this.treeAdapter.getChildNodes(donor)];
+
+        for (let i = children.length - 1; i >= 0; i--) {
+            this.treeAdapter.detachNode(children[i]);
+        }
+
+        for (const child of children) {
             this.treeAdapter.appendChild(recipient, child);
         }
     }
 
     /** @protected */
     _setEndLocation(element: T['element'], closingToken: Token): void {
-        if (this.treeAdapter.getNodeSourceCodeLocation(element) && closingToken.location) {
+        const loc = this.treeAdapter.getNodeSourceCodeLocation(element);
+
+        if (loc && closingToken.location) {
             const ctLoc = closingToken.location;
             const tn = this.treeAdapter.getTagName(element);
+            const isEndTag = closingToken.type === TokenType.END_TAG && tn === closingToken.tagName;
+
+            // Keep the end if the element is popped by its own start tag, or by another token once its end tag is set.
+            if (ctLoc.startOffset === loc.startOffset || (loc.endTag && !isEndTag)) return;
 
             const endLoc: Partial<ElementLocation> =
                 // NOTE: For cases like <p> <p> </p> - First 'p' closes without a closing
                 // tag and for cases like <td> <p> </td> - 'p' closes without a closing tag.
-                closingToken.type === TokenType.END_TAG && tn === closingToken.tagName
+                isEndTag
                     ? {
                           endTag: { ...ctLoc },
                           endLine: ctLoc.endLine,
@@ -668,32 +742,53 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     //Integration points
 
+    /**
+     * Whether each open MathML `annotation-xml` element, or the fragment context, is an HTML integration point. The
+     * standard decides this by the element's start tag, so its attributes are read once; `onItemPop` drops the entry.
+     */
+    private annotationXmlIntegrationPoints: Map<T['element'], boolean> | undefined;
+
     /** @protected */
     _isIntegrationPoint(tid: $, element: T['element'], foreignNS?: NS): boolean {
         const ns = this.treeAdapter.getNamespaceURI(element);
-        const attrs = this.treeAdapter.getAttrList(element);
 
-        return foreignContent.isIntegrationPoint(tid, ns, attrs, foreignNS);
+        if (tid === $.ANNOTATION_XML && ns === NS.MATHML && foreignNS !== NS.MATHML) {
+            this.annotationXmlIntegrationPoints ??= new Map<T['element'], boolean>();
+            const verdicts = this.annotationXmlIntegrationPoints;
+            let isIntegrationPoint = verdicts.get(element);
+
+            if (isIntegrationPoint === undefined) {
+                isIntegrationPoint = foreignContent.isIntegrationPoint(tid, ns, this.treeAdapter.getAttrList(element));
+                verdicts.set(element, isIntegrationPoint);
+            }
+
+            return isIntegrationPoint;
+        }
+
+        return foreignContent.isIntegrationPoint(tid, ns, EMPTY_ATTRS, foreignNS);
     }
 
     //Active formatting elements reconstruction
 
     /** @protected */
     _reconstructActiveFormattingElements(): void {
-        const listLength = this.activeFormattingElements.entries.length;
+        let oldest: Entry<T> | null = null;
 
-        if (listLength) {
-            const endIndex = this.activeFormattingElements.entries.findIndex(
-                (entry) => entry.type === EntryType.Marker || this.openElements.contains(entry.element),
-            );
+        for (
+            let entry = this.activeFormattingElements.newest;
+            entry !== null && entry.type === EntryType.Element && !this.openElements.contains(entry.element);
+            entry = entry.older
+        ) {
+            oldest = entry;
+        }
 
-            const unopenIdx = endIndex === -1 ? listLength - 1 : endIndex - 1;
-
-            for (let i = unopenIdx; i >= 0; i--) {
-                const entry = this.activeFormattingElements.entries[i] as ElementEntry<T>;
-                this._insertElement(entry.token, this.treeAdapter.getNamespaceURI(entry.element));
-                entry.element = this.openElements.current;
-            }
+        for (
+            let entry: Entry<T> | null = oldest;
+            entry !== null && entry.type === EntryType.Element;
+            entry = entry.newer
+        ) {
+            this._insertElement(entry.token, this.treeAdapter.getNamespaceURI(entry.element));
+            this.activeFormattingElements.replaceElement(entry, this.openElements.current);
         }
     }
 
@@ -717,9 +812,15 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @protected */
     _resetInsertionMode(): void {
-        for (let i = this.openElements.stackTop; i >= 0; i--) {
+        // The topmost open HTML element that selects a mode; the fragment context stands in for the root.
+        const i = this.openElements.indexOfTopmostOf(INSERTION_MODE_TAGS);
+        const tn = i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i];
+        const node = i === 0 && this.fragmentContext ? this.fragmentContext : this.openElements.items[i];
+
+        // Only HTML elements select an insertion mode.
+        if (node !== undefined && this.treeAdapter.getNamespaceURI(node) === NS.HTML) {
             //Insertion mode reset map
-            switch (i === 0 && this.fragmentContext ? this.fragmentContextID : this.openElements.tagIDs[i]) {
+            switch (tn) {
                 case $.TR: {
                     this.insertionMode = InsertionMode.IN_ROW;
                     return;
@@ -755,7 +856,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
                     return;
                 }
                 case $.TEMPLATE: {
-                    this.insertionMode = this.tmplInsertionModeStack[0];
+                    this.insertionMode = this.tmplInsertionModeStack[this.tmplInsertionModeStack.length - 1];
                     return;
                 }
                 case $.HTML: {
@@ -785,16 +886,13 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @protected */
     _resetInsertionModeForSelect(selectIdx: number): void {
+        // The select is the topmost element that selects a mode, so open tables and templates are below it.
         if (selectIdx > 0) {
-            for (let i = selectIdx - 1; i > 0; i--) {
-                const tn = this.openElements.tagIDs[i];
+            const tableIdx = this.openElements.indexOfTopmost($.TABLE);
 
-                if (tn === $.TEMPLATE) {
-                    break;
-                } else if (tn === $.TABLE) {
-                    this.insertionMode = InsertionMode.IN_SELECT_IN_TABLE;
-                    return;
-                }
+            if (tableIdx > 0 && tableIdx > this.openElements.indexOfTopmost($.TEMPLATE)) {
+                this.insertionMode = InsertionMode.IN_SELECT_IN_TABLE;
+                return;
             }
         }
 
@@ -819,31 +917,29 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @protected */
     _findFosterParentingLocation(): InsertionLocation<T> {
-        for (let i = this.openElements.stackTop; i >= 0; i--) {
-            const openElement = this.openElements.items[i];
+        const { openElements } = this;
+        const tableIdx = openElements.indexOfTopmost($.TABLE);
+        const templateIdx = openElements.indexOfTopmost($.TEMPLATE);
 
-            switch (this.openElements.tagIDs[i]) {
-                case $.TEMPLATE: {
-                    if (this.treeAdapter.getNamespaceURI(openElement) === NS.HTML) {
-                        return { parent: this.treeAdapter.getTemplateContent(openElement), beforeElement: null };
-                    }
-                    break;
-                }
-                case $.TABLE: {
-                    const parent = this.treeAdapter.getParentNode(openElement);
-
-                    if (parent) {
-                        return { parent, beforeElement: openElement };
-                    }
-
-                    return { parent: this.openElements.items[i - 1], beforeElement: null };
-                }
-                default:
-                // Do nothing
-            }
+        if (templateIdx > tableIdx) {
+            return {
+                parent: this.treeAdapter.getTemplateContent(openElements.items[templateIdx]),
+                beforeElement: null,
+            };
         }
 
-        return { parent: this.openElements.items[0], beforeElement: null };
+        if (tableIdx !== -1) {
+            const table = openElements.items[tableIdx];
+            const parent = this.treeAdapter.getParentNode(table);
+
+            if (parent) {
+                return { parent, beforeElement: table };
+            }
+
+            return { parent: openElements.items[openElements.slotBelow(tableIdx)], beforeElement: null };
+        }
+
+        return { parent: openElements.items[0], beforeElement: null };
     }
 
     /** @protected */
@@ -868,6 +964,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     /** @internal */
     onCharacter(token: CharacterToken): void {
+        this.currentToken = token;
         this.skipNextNewLine = false;
 
         if (this.tokenizer.inForeignNode) {
@@ -941,6 +1038,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onNullCharacter(token: CharacterToken): void {
+        this.currentToken = token;
         this.skipNextNewLine = false;
 
         if (this.tokenizer.inForeignNode) {
@@ -1001,6 +1099,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onComment(token: CommentToken): void {
+        this._flushPendingText();
         this.skipNextNewLine = false;
 
         if (this.currentNotInHTML) {
@@ -1049,6 +1148,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onDoctype(token: DoctypeToken): void {
+        this._flushPendingText();
         this.skipNextNewLine = false;
         switch (this.insertionMode) {
             case InsertionMode.INITIAL: {
@@ -1072,6 +1172,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onStartTag(token: TagToken): void {
+        this._flushPendingText();
         this.skipNextNewLine = false;
         this.currentToken = token;
 
@@ -1089,7 +1190,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
      * could lead to false positives. To avoid this, `_processStartTag` is used
      * for nested calls.
      *
-     * @param token The token to process.
+     * @param token - The token to process.
      * @protected
      */
     _processStartTag(token: TagToken): void {
@@ -1196,6 +1297,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onEndTag(token: TagToken): void {
+        this._flushPendingText();
         this.skipNextNewLine = false;
         this.currentToken = token;
 
@@ -1302,6 +1404,8 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
     /** @internal */
     onEof(token: EOFToken): void {
+        this._flushPendingText();
+        this.currentToken = token;
         switch (this.insertionMode) {
             case InsertionMode.INITIAL: {
                 tokenInInitialMode(this, token);
@@ -1373,7 +1477,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
                     return;
                 }
 
-                token.chars = token.chars.substr(1);
+                token.chars = token.chars.slice(1);
             }
         }
 
@@ -1436,7 +1540,7 @@ function aaObtainFormattingElementEntry<T extends TreeAdapterTypeMap>(
         if (!p.openElements.contains(formattingElementEntry.element)) {
             p.activeFormattingElements.removeEntry(formattingElementEntry);
             formattingElementEntry = null;
-        } else if (!p.openElements.hasInScope(token.tagID)) {
+        } else if (!p.openElements.hasInScope(token.tagID, formattingElementEntry.element)) {
             formattingElementEntry = null;
         }
     } else {
@@ -1450,43 +1554,39 @@ function aaObtainFormattingElementEntry<T extends TreeAdapterTypeMap>(
 function aaObtainFurthestBlock<T extends TreeAdapterTypeMap>(
     p: Parser<T>,
     formattingElementEntry: ElementEntry<T>,
-): T['parentNode'] | null {
-    let furthestBlock = null;
-    let idx = p.openElements.stackTop;
+): number {
+    const { openElements } = p;
+    const formattingIdx = openElements._indexOf(formattingElementEntry.element);
 
-    for (; idx >= 0; idx--) {
-        const element = p.openElements.items[idx];
-
-        if (element === formattingElementEntry.element) {
-            break;
-        }
-
-        if (p._isSpecialElement(element, p.openElements.tagIDs[idx])) {
-            furthestBlock = element;
+    // The furthest block is the lowest special element above the formatting element.
+    for (let idx = openElements.slotAbove(formattingIdx); idx !== -1; idx = openElements.slotAbove(idx)) {
+        if (p._isSpecialElement(openElements.items[idx], openElements.tagIDs[idx])) {
+            return idx;
         }
     }
 
-    if (!furthestBlock) {
-        p.openElements.shortenToLength(Math.max(idx, 0));
-        p.activeFormattingElements.removeEntry(formattingElementEntry);
-    }
+    openElements.shortenToLength(formattingIdx);
+    p.activeFormattingElements.removeEntry(formattingElementEntry);
 
-    return furthestBlock;
+    return -1;
 }
 
 //Step 13 of the algorithm
 function aaInnerLoop<T extends TreeAdapterTypeMap>(
     p: Parser<T>,
-    furthestBlock: T['element'],
+    furthestBlockIdx: number,
     formattingElement: T['element'],
 ): T['element'] {
+    const furthestBlock = p.openElements.items[furthestBlockIdx];
     let lastElement = furthestBlock;
-    let nextElement = p.openElements.getCommonAncestor(furthestBlock) as T['element'];
-    const intendedParent = p.openElements.getCommonAncestor(formattingElement) as T['parentNode'];
+    let nextIdx = p.openElements.slotBelow(furthestBlockIdx);
+    const intendedParent = p.openElements.getCommonAncestor(formattingElement);
 
-    for (let i = 0, element = nextElement; element !== formattingElement; i++, element = nextElement) {
-        //NOTE: store the next element for the next loop iteration (it may be deleted from the stack by step 9.5)
-        nextElement = p.openElements.getCommonAncestor(element) as T['element'];
+    for (let i = 0, idx = nextIdx; p.openElements.items[idx] !== formattingElement; i++, idx = nextIdx) {
+        let element = p.openElements.items[idx];
+        // Store the next element for the next loop iteration (this one may be removed from the stack by step 9.5).
+        // oxlint-disable-next-line no-useless-assignment -- The for-loop update reads nextIdx.
+        nextIdx = p.openElements.slotBelow(idx);
 
         const elementEntry = p.activeFormattingElements.getElementEntry(element);
         const counterOverflow = elementEntry && i >= AA_INNER_LOOP_ITER;
@@ -1497,7 +1597,7 @@ function aaInnerLoop<T extends TreeAdapterTypeMap>(
                 p.activeFormattingElements.removeEntry(elementEntry);
             }
 
-            p.openElements.remove(element);
+            p.openElements.removeAt(idx);
         } else {
             element = aaRecreateElementFromEntry(p, elementEntry, intendedParent);
 
@@ -1524,7 +1624,7 @@ function aaRecreateElementFromEntry<T extends TreeAdapterTypeMap>(
     const newElement = p._createElement(elementEntry.token.tagName, ns, elementEntry.token.attrs, intendedParent);
 
     p.openElements.replace(elementEntry.element, newElement);
-    elementEntry.element = newElement;
+    p.activeFormattingElements.replaceElement(elementEntry, newElement);
 
     return newElement;
 }
@@ -1567,12 +1667,31 @@ function aaReplaceFormattingElement<T extends TreeAdapterTypeMap>(
     p.activeFormattingElements.insertElementAfterBookmark(newElement, token);
     p.activeFormattingElements.removeEntry(formattingElementEntry);
 
-    p.openElements.remove(formattingElementEntry.element);
-    p.openElements.insertAfter(furthestBlock, newElement, token.tagID);
+    // Only the elements the inner loop kept are open between the formatting element and the furthest block.
+    const formattingIdx = p.openElements._indexOf(formattingElementEntry.element);
+    let furthestBlockIdx = p.openElements.slotAbove(formattingIdx);
+
+    while (p.openElements.items[furthestBlockIdx] !== furthestBlock) {
+        furthestBlockIdx = p.openElements.slotAbove(furthestBlockIdx);
+    }
+
+    p.openElements.replaceFormattingElement(formattingIdx, furthestBlockIdx, newElement, token.tagID);
 }
 
 //Algorithm entry point
 function callAdoptionAgency<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken): void {
+    const { current, currentTagId } = p.openElements;
+
+    //Step 2 of the algorithm
+    if (
+        currentTagId === token.tagID &&
+        p.treeAdapter.getNamespaceURI(current) === NS.HTML &&
+        !p.activeFormattingElements.getElementEntry(current)
+    ) {
+        p.openElements.pop();
+        return;
+    }
+
     for (let i = 0; i < AA_OUTER_LOOP_ITER; i++) {
         const formattingElementEntry = aaObtainFormattingElementEntry(p, token);
 
@@ -1580,15 +1699,17 @@ function callAdoptionAgency<T extends TreeAdapterTypeMap>(p: Parser<T>, token: T
             break;
         }
 
-        const furthestBlock = aaObtainFurthestBlock(p, formattingElementEntry);
+        const furthestBlockIdx = aaObtainFurthestBlock(p, formattingElementEntry);
 
-        if (!furthestBlock) {
+        if (furthestBlockIdx === -1) {
             break;
         }
 
+        const furthestBlock = p.openElements.items[furthestBlockIdx];
+
         p.activeFormattingElements.bookmark = formattingElementEntry;
 
-        const lastElement = aaInnerLoop(p, furthestBlock, formattingElementEntry.element);
+        const lastElement = aaInnerLoop(p, furthestBlockIdx, formattingElementEntry.element);
         const commonAncestor = p.openElements.getCommonAncestor(formattingElementEntry.element);
 
         p.treeAdapter.detachNode(lastElement);
@@ -1619,7 +1740,7 @@ function stopParsing<T extends TreeAdapterTypeMap>(p: Parser<T>, token: EOFToken
         // NOTE: If we are not in a fragment, `html` and `body` will stay on the stack.
         // This is a problem, as we might overwrite their end position here.
         const target = p.fragmentContext ? 0 : 2;
-        for (let i = p.openElements.stackTop; i >= target; i--) {
+        for (let i = p.openElements.stackTop; i >= target; i = p.openElements.slotBelow(i)) {
             p._setEndLocation(p.openElements.items[i], token);
         }
 
@@ -1771,7 +1892,7 @@ function startTagInHead<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagTo
             p.activeFormattingElements.insertMarker();
             p.framesetOk = false;
             p.insertionMode = InsertionMode.IN_TEMPLATE;
-            p.tmplInsertionModeStack.unshift(InsertionMode.IN_TEMPLATE);
+            p.tmplInsertionModeStack.push(InsertionMode.IN_TEMPLATE);
             break;
         }
         case $.HEAD: {
@@ -1817,7 +1938,7 @@ function templateEndTagInHead<T extends TreeAdapterTypeMap>(p: Parser<T>, token:
 
         p.openElements.popUntilTagNamePopped($.TEMPLATE);
         p.activeFormattingElements.clearToLastMarker();
-        p.tmplInsertionModeStack.shift();
+        p.tmplInsertionModeStack.pop();
         p._resetInsertionMode();
     } else {
         p._err(token, ERR.endTagWithoutMatchingOpenElement);
@@ -2074,28 +2195,18 @@ function formStartTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token: T
 function listItemStartTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken): void {
     p.framesetOk = false;
 
-    const tn = token.tagID;
+    // The topmost open item of the token's kind closes, unless a special element other than address, div and p is
+    // above it.
+    const idx =
+        token.tagID === $.LI
+            ? p.openElements.indexOfTopmost($.LI)
+            : Math.max(p.openElements.indexOfTopmost($.DD), p.openElements.indexOfTopmost($.DT));
 
-    for (let i = p.openElements.stackTop; i >= 0; i--) {
-        const elementId = p.openElements.tagIDs[i];
+    if (idx !== -1 && !p.openElements.hasListItemBoundaryAbove(idx)) {
+        const elementId = p.openElements.tagIDs[idx];
 
-        if (
-            (tn === $.LI && elementId === $.LI) ||
-            ((tn === $.DD || tn === $.DT) && (elementId === $.DD || elementId === $.DT))
-        ) {
-            p.openElements.generateImpliedEndTagsWithExclusion(elementId);
-            p.openElements.popUntilTagNamePopped(elementId);
-            break;
-        }
-
-        if (
-            elementId !== $.ADDRESS &&
-            elementId !== $.DIV &&
-            elementId !== $.P &&
-            p._isSpecialElement(p.openElements.items[i], elementId)
-        ) {
-            break;
-        }
+        p.openElements.generateImpliedEndTagsWithExclusion(elementId);
+        p.openElements.popUntilTagNamePopped(elementId);
     }
 
     if (p.openElements.hasInButtonScope($.P)) {
@@ -2584,7 +2695,11 @@ function formEndTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>): void {
         p.formElement = null;
     }
 
-    if ((formElement || inTemplate) && p.openElements.hasInScope($.FORM)) {
+    if (
+        (formElement || inTemplate) &&
+        p.openElements.hasInScope($.FORM) &&
+        (inTemplate || p.openElements.hasInScope($.FORM, formElement))
+    ) {
         p.openElements.generateImpliedEndTags();
 
         if (inTemplate) {
@@ -2644,28 +2759,17 @@ function brEndTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>): void {
 }
 
 function genericEndTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken): void {
-    const tn = token.tagName;
     const tid = token.tagID;
+    // The topmost open HTML element with the token's name closes, unless a special element is above it. A tag without
+    // an ID is matched by name.
+    const i =
+        tid === $.UNKNOWN
+            ? p.openElements.indexOfTopmostByName(NS.HTML, token.tagName)
+            : p.openElements.indexOfTopmost(tid);
 
-    for (let i = p.openElements.stackTop; i > 0; i--) {
-        const element = p.openElements.items[i];
-        const elementId = p.openElements.tagIDs[i];
-
-        // Compare the tag name here, as the tag might not be a known tag with an ID.
-        // Only HTML elements match; a foreign element falls through to the special-element check.
-        if (
-            tid === elementId &&
-            p.treeAdapter.getNamespaceURI(element) === NS.HTML &&
-            (tid !== $.UNKNOWN || p.treeAdapter.getTagName(element) === tn)
-        ) {
-            p.openElements.generateImpliedEndTagsWithExclusion(tid);
-            if (p.openElements.stackTop >= i) p.openElements.shortenToLength(i);
-            break;
-        }
-
-        if (p._isSpecialElement(element, elementId)) {
-            break;
-        }
+    if (i > 0 && !p.openElements.hasSpecialElementAbove(i)) {
+        p.openElements.generateImpliedEndTagsWithExclusion(tid);
+        if (p.openElements.stackTop >= i) p.openElements.shortenToLength(i);
     }
 }
 
@@ -2998,6 +3102,7 @@ function tokenInTableText<T extends TreeAdapterTypeMap>(p: Parser<T>, token: Tok
         }
     }
 
+    p._flushPendingText();
     p.insertionMode = p.originalInsertionMode;
     p._processToken(token);
 }
@@ -3246,7 +3351,7 @@ function endTagInRow<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken
         case $.TBODY:
         case $.TFOOT:
         case $.THEAD: {
-            if (p.openElements.hasInTableScope(token.tagID) || p.openElements.hasInTableScope($.TR)) {
+            if (p.openElements.hasInTableScope(token.tagID) && p.openElements.hasInTableScope($.TR)) {
                 p.openElements.clearBackToTableRowContext();
                 p.openElements.pop();
                 p.insertionMode = InsertionMode.IN_TABLE_BODY;
@@ -3395,7 +3500,7 @@ function endTagInSelect<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagTo
             if (
                 p.openElements.stackTop > 0 &&
                 p.openElements.currentTagId === $.OPTION &&
-                p.openElements.tagIDs[p.openElements.stackTop - 1] === $.OPTGROUP
+                p.openElements.tagIDs[p.openElements.slotBelow(p.openElements.stackTop)] === $.OPTGROUP
             ) {
                 p.openElements.pop();
             }
@@ -3498,32 +3603,32 @@ function startTagInTemplate<T extends TreeAdapterTypeMap>(p: Parser<T>, token: T
         case $.TBODY:
         case $.TFOOT:
         case $.THEAD: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_TABLE;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_TABLE;
             p.insertionMode = InsertionMode.IN_TABLE;
             startTagInTable(p, token);
             break;
         }
         case $.COL: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_COLUMN_GROUP;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_COLUMN_GROUP;
             p.insertionMode = InsertionMode.IN_COLUMN_GROUP;
             startTagInColumnGroup(p, token);
             break;
         }
         case $.TR: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_TABLE_BODY;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_TABLE_BODY;
             p.insertionMode = InsertionMode.IN_TABLE_BODY;
             startTagInTableBody(p, token);
             break;
         }
         case $.TD:
         case $.TH: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_ROW;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_ROW;
             p.insertionMode = InsertionMode.IN_ROW;
             startTagInRow(p, token);
             break;
         }
         default: {
-            p.tmplInsertionModeStack[0] = InsertionMode.IN_BODY;
+            p.tmplInsertionModeStack[p.tmplInsertionModeStack.length - 1] = InsertionMode.IN_BODY;
             p.insertionMode = InsertionMode.IN_BODY;
             startTagInBody(p, token);
         }
@@ -3538,9 +3643,12 @@ function endTagInTemplate<T extends TreeAdapterTypeMap>(p: Parser<T>, token: Tag
 
 function eofInTemplate<T extends TreeAdapterTypeMap>(p: Parser<T>, token: EOFToken): void {
     if (p.openElements.tmplCount > 0) {
-        p.openElements.popUntilTagNamePopped($.TEMPLATE);
-        p.activeFormattingElements.clearToLastMarker();
-        p.tmplInsertionModeStack.shift();
+        // EOF closes every open template.
+        do {
+            p.openElements.popUntilTagNamePopped($.TEMPLATE);
+            p.activeFormattingElements.clearToLastMarker();
+            p.tmplInsertionModeStack.pop();
+        } while (p.openElements.tmplCount > 0);
         p._resetInsertionMode();
         p.onEof(token);
     } else {
@@ -3679,7 +3787,7 @@ function startTagAfterAfterFrameset<T extends TreeAdapterTypeMap>(p: Parser<T>, 
 // The rules for parsing tokens in foreign content
 //------------------------------------------------------------------
 function nullCharacterInForeignContent<T extends TreeAdapterTypeMap>(p: Parser<T>, token: CharacterToken): void {
-    token.chars = unicode.REPLACEMENT_CHARACTER;
+    token.chars = unicode.REPLACEMENT_CHARACTER.repeat(token.chars.length);
     p._insertCharacters(token);
 }
 
@@ -3734,21 +3842,29 @@ function endTagInForeignContent<T extends TreeAdapterTypeMap>(p: Parser<T>, toke
 
         return;
     }
-    for (let i = p.openElements.stackTop; i > 0; i--) {
-        const element = p.openElements.items[i];
+    // The current node is the root element (fragment case): ignore the token.
+    if (p.openElements.stackTop === 0) return;
 
-        if (p.treeAdapter.getNamespaceURI(element) === NS.HTML) {
-            p._endTagOutsideForeignContent(token);
-            break;
-        }
+    // The topmost foreign element with the token's name closes, unless an HTML element is above it. Foreign names are
+    // the lowercased start-tag name or its SVG adjustment, so these two are the ASCII case-insensitive match.
+    const { tagName } = token;
+    const adjustedTagName = foreignContent.SVG_TAG_NAMES_ADJUSTMENT_MAP.get(tagName);
+    // Elements outside HTML, SVG and MathML only come from a fragment context in their namespace.
+    const contextNs = p.fragmentContext ? p.treeAdapter.getNamespaceURI(p.fragmentContext) : NS.HTML;
+    const i = Math.max(
+        p.openElements.indexOfTopmostByName(NS.SVG, tagName),
+        p.openElements.indexOfTopmostByName(NS.MATHML, tagName),
+        adjustedTagName === undefined ? -1 : p.openElements.indexOfTopmostByName(NS.SVG, adjustedTagName),
+        contextNs === NS.HTML || contextNs === NS.SVG || contextNs === NS.MATHML
+            ? -1
+            : p.openElements.indexOfTopmostByName(contextNs, tagName),
+    );
 
-        const tagName = p.treeAdapter.getTagName(element);
-
-        if (tagName.toLowerCase() === token.tagName) {
-            //NOTE: update the token tag name for `_setEndLocation`.
-            token.tagName = tagName;
-            p.openElements.shortenToLength(i);
-            break;
-        }
+    if (i > p.openElements.indexOfTopmostHtmlElement()) {
+        //NOTE: update the token tag name for `_setEndLocation`.
+        token.tagName = p.treeAdapter.getTagName(p.openElements.items[i]);
+        p.openElements.shortenToLength(i);
+    } else {
+        p._endTagOutsideForeignContent(token);
     }
 }

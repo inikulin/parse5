@@ -45,7 +45,7 @@ export function parseDatFile<T extends TreeAdapterTypeMap>(testSet: string, tree
             testDescrs.push(curDescr);
         }
 
-        if (line[0] === '#') {
+        if (line.startsWith('#')) {
             curDirective = line;
             curDescr[curDirective] = [];
         } else {
@@ -60,7 +60,7 @@ export function parseDatFile<T extends TreeAdapterTypeMap>(testSet: string, tree
             input: (descr['#data'] as string[]).join('\n'),
             expected: (descr['#document'] as string[]).join('\n'),
             expectedErrors: descr['#new-errors'] || [],
-            disableEntitiesDecoding: !!descr['#disable-html-entities-decoding'],
+            disableEntitiesDecoding: Boolean(descr['#disable-html-entities-decoding']),
             lineNum: descr['#line'],
             scriptingEnabled: !descr['#script-off'],
             fragmentContext: createFragmentContext<T>(fragmentContextTagName, treeAdapter),

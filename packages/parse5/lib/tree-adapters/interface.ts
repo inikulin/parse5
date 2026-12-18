@@ -88,7 +88,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     /**
      * Creates an element node.
      *
-     * @param tagName - Tag name of the element.
+     * @param tagName - The local name of the element, e.g. `div` in HTML or `linearGradient` in SVG.
      * @param namespaceURI - Namespace of the element.
      * @param attrs - Attribute name-value pair array. Foreign attributes may contain `namespace` and `prefix` fields as well.
      */
@@ -180,7 +180,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     getParentNode(node: T['node']): T['parentNode'] | null;
 
     /**
-     * Returns the given element's tag name.
+     * Returns the given element's local name.
      *
      * @param element - Element.
      */
@@ -212,6 +212,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     /**
      * Inserts text into a node. If the last child of the node is a text node, the provided text will be appended to the
      * text node content. Otherwise, inserts a new text node with the given text.
+     * The parser calls this once per flushed pending-text run, not once per character token.
      *
      * @param parentNode - Node to insert text into.
      * @param text - Text to insert.
@@ -222,6 +223,7 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
      * Inserts text into a sibling node that goes before the reference node. If this sibling node is the text node,
      * the provided text will be appended to the text node content. Otherwise, inserts a new sibling text node with
      * the given text before the reference node.
+     * The parser calls this once per flushed pending-text run, not once per character token.
      *
      * @param parentNode - Node to insert text into.
      * @param text - Text to insert.
@@ -303,22 +305,22 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
      * Optional callback invoked after an element is created from a token and before it is inserted. This exposes the
      * parser state needed to establish a form-associated element's parser-established form owner.
      *
-     * @param element The created element.
-     * @param context Relevant parser state at the time of creation.
+     * @param element - The created element.
+     * @param context - Relevant parser state at the time of creation.
      */
     onElementCreated?: (element: T['element'], context: ElementCreationContext<T>) => void;
 
     /**
      * Optional callback for elements being pushed to the stack of open elements.
      *
-     * @param element The element being pushed to the stack of open elements.
+     * @param element - The element being pushed to the stack of open elements.
      */
     onItemPush?: (item: T['element']) => void;
 
     /**
      * Optional callback for elements being popped from the stack of open elements.
      *
-     * @param item The element being popped.
+     * @param item - The element being popped.
      */
     onItemPop?: (item: T['element'], newTop: T['parentNode']) => void;
 }

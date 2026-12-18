@@ -1,4 +1,6 @@
+/* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access -- The benchmark compares implementations through dynamic JavaScript adapters. */
 import { readFileSync, createReadStream, readdirSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { Bench } from 'tinybench';
 import { loadTreeConstructionTestData } from 'parse5-test-utils/dist/generate-parsing-tests.js';
 import { loadSAXParserTestData } from 'parse5-test-utils/dist/load-sax-parser-test-data.js';
@@ -6,8 +8,6 @@ import { treeAdapters, WritableStreamStub, finished } from 'parse5-test-utils/di
 import * as workingCopy from '../../packages/parse5/dist/index.js';
 import { ParserStream as WorkingCopyParserStream } from '../../packages/parse5-parser-stream/dist/index.js';
 import * as upstreamParser from 'parse5';
-
-/* eslint-disable no-console */
 
 const hugePagePath = new URL('../../test/data/huge-page/huge-page.html', import.meta.url);
 const treeConstructionPath = new URL('../../test/data/html5lib-tests/tree-construction', import.meta.url);
@@ -48,7 +48,7 @@ function runPages(parser) {
 }
 
 // Stream data
-const files = readdirSync(saxPath).map((dirName) => new URL(`${dirName}/src.html`, saxPath).pathname);
+const files = readdirSync(saxPath).map((dirName) => fileURLToPath(new URL(`${dirName}/src.html`, saxPath)));
 
 // Utils
 async function runBench({ name, workingCopyFn, upstreamFn }) {

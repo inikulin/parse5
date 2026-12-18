@@ -72,9 +72,9 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 
     createElement(tagName: string, namespaceURI: html.NS, attrs: Token.Attribute[]): Element {
-        const attribs = Object.create(null);
-        const attribsNamespace = Object.create(null);
-        const attribsPrefix = Object.create(null);
+        const attribs = Object.create(null) as Element['attribs'];
+        const attribsNamespace = Object.create(null) as Record<string, string | undefined>;
+        const attribsPrefix = Object.create(null) as Record<string, string | undefined>;
 
         for (let i = 0; i < attrs.length; i++) {
             const attrName = attrs[i].name;
@@ -86,8 +86,8 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
 
         const node = new Element(tagName, attribs, []);
         node.namespace = namespaceURI;
-        node['x-attribsNamespace'] = attribsNamespace;
-        node['x-attribsPrefix'] = attribsPrefix;
+        node['x-attribsNamespace'] = attribsNamespace as Element['x-attribsNamespace'];
+        node['x-attribsPrefix'] = attribsPrefix as Element['x-attribsPrefix'];
         return node;
     },
 
@@ -113,7 +113,9 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 
     insertBefore(parentNode: ParentNode, newNode: ChildNode, referenceNode: ChildNode): void {
-        const insertionIdx = parentNode.children.indexOf(referenceNode);
+        const { children } = parentNode;
+        const insertionIdx =
+            children[children.length - 1] === referenceNode ? children.length - 1 : children.indexOf(referenceNode);
         const { prev } = referenceNode;
 
         if (prev) {
@@ -164,7 +166,9 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
 
     detachNode(node: ChildNode): void {
         if (node.parent) {
-            const idx = node.parent.children.indexOf(node);
+            const { children } = node.parent;
+            // The parser detaches from the end when it moves children, so check the last child first.
+            const idx = children[children.length - 1] === node ? children.length - 1 : children.indexOf(node);
             const { prev, next } = node;
 
             node.prev = null;
@@ -178,7 +182,7 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
                 next.prev = prev;
             }
 
-            node.parent.children.splice(idx, 1);
+            children.splice(idx, 1);
             node.parent = null;
         }
     },
@@ -194,7 +198,7 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 
     insertTextBefore(parentNode: ParentNode, text: string, referenceNode: ChildNode): void {
-        const prevNode = parentNode.children[parentNode.children.indexOf(referenceNode) - 1];
+        const prevNode = referenceNode.prev;
 
         if (prevNode && isText(prevNode)) {
             prevNode.data += text;

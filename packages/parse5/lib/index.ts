@@ -1,11 +1,11 @@
 import { Parser, type ParserOptions } from './parser/index.js';
 
 import type { DefaultTreeAdapterMap } from './tree-adapters/default.js';
+import type * as DefaultTreeAdapter from './tree-adapters/default.js';
 import type { TreeAdapterTypeMap } from './tree-adapters/interface.js';
 
 export { type DefaultTreeAdapterMap, defaultTreeAdapter } from './tree-adapters/default.js';
-import type * as DefaultTreeAdapter from './tree-adapters/default.js';
-// eslint-disable-next-line @typescript-eslint/no-namespace
+// oxlint-disable-next-line typescript/no-namespace
 export namespace DefaultTreeAdapterTypes {
     export type Document = DefaultTreeAdapter.Document;
     export type DocumentFragment = DefaultTreeAdapter.DocumentFragment;
@@ -17,10 +17,16 @@ export namespace DefaultTreeAdapterTypes {
     export type ParentNode = DefaultTreeAdapter.ParentNode;
     export type ChildNode = DefaultTreeAdapter.ChildNode;
     export type Node = DefaultTreeAdapter.Node;
+    // oxlint-disable-next-line no-shadow
     export type DefaultTreeAdapterMap = DefaultTreeAdapter.DefaultTreeAdapterMap;
 }
 export type { ElementCreationContext, TreeAdapter, TreeAdapterTypeMap } from './tree-adapters/interface.js';
-export { type ParserOptions, /** @internal */ Parser, InsertionMode } from './parser/index.js';
+export {
+    type ParserOptions,
+    /** @internal */
+    Parser,
+    InsertionMode,
+} from './parser/index.js';
 export { serialize, serializeOuter, type SerializerOptions } from './serializer/index.js';
 export { ERR as ErrorCodes, type ParserError, type ParserErrorHandler } from './common/error-codes.js';
 
@@ -36,8 +42,8 @@ export { Tokenizer, type TokenizerOptions, TokenizerMode, type TokenHandler } fr
 /**
  * Parses an HTML string.
  *
- * @param html Input HTML string.
- * @param options Parsing options.
+ * @param html - Input HTML string.
+ * @param options - Parsing options.
  * @returns Document
  *
  * @example
@@ -75,15 +81,15 @@ export function parse<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
  * console.log(trFragment.childNodes[0].childNodes[0].tagName); //> 'td'
  * ```
  *
- * @param fragmentContext Parsing context element. If specified, given fragment will be parsed as if it was set to the context element's `innerHTML` property.
- * @param html Input HTML fragment string.
- * @param options Parsing options.
+ * @param fragmentContext - Parsing context element. If specified, given fragment will be parsed as if it was set to the context element's `innerHTML` property.
+ * @param html - Input HTML fragment string.
+ * @param options - Parsing options.
  * @returns DocumentFragment
  */
 export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
     fragmentContext: T['parentNode'] | null,
     html: string,
-    options: ParserOptions<T>,
+    options?: ParserOptions<T>,
 ): T['documentFragment'];
 export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
     html: string,

@@ -1,7 +1,6 @@
 import { it, assert, describe } from 'vitest';
 import * as fs from 'node:fs';
-import type { SAXParserOptions } from '../lib/index.js';
-import { SAXParser } from '../lib/index.js';
+import { SAXParser, type SAXParserOptions } from '../lib/index.js';
 import { loadSAXParserTestData } from 'parse5-test-utils/utils/load-sax-parser-test-data.js';
 import {
     finished,
@@ -11,12 +10,23 @@ import {
     WritableStreamStub,
 } from 'parse5-test-utils/utils/common.js';
 
+it('replaces every NUL in a foreign character token', async () => {
+    const parser = new SAXParser();
+    let text = '';
+    parser.on('text', (token) => {
+        text += token.text;
+    });
+    parser.end('<svg>\0\0\0</svg>');
+    await finished(parser);
+    assert.equal(text, '\uFFFD'.repeat(3));
+});
+
 function sanitizeForComparison(str: string): string {
     return removeNewLines(str).replace(/\s/g, '').replace(/'/g, '"').toLowerCase();
 }
 
 function createBasicTest(html: string, expected: string, options?: SAXParserOptions) {
-    return async function (): Promise<void> {
+    return async function basicTest(): Promise<void> {
         //NOTE: the idea of the test is to serialize back given HTML using SAXParser handlers
         let actual = '';
         const parser = new SAXParser(options);
@@ -73,8 +83,9 @@ const hugePage = new URL('../../../test/data/huge-page/huge-page.html', import.m
 
 describe('SAX parser', () => {
     //Basic tests
-    for (const [idx, data] of loadSAXParserTestData().entries())
+    for (const [idx, data] of loadSAXParserTestData().entries()) {
         it(`${idx + 1}.${data.name}`, createBasicTest(data.src, data.expected));
+    }
 
     it('Piping and .stop()', async () => {
         const parser = new SAXParser();
@@ -154,4 +165,154 @@ describe('SAX parser', () => {
 
         assert.strictEqual(foundText, true);
     });
+});
+
+it.each([
+    ['data', '', 'a'.repeat(16_384)],
+    ['style', '<style>', 'a'.repeat(16_384)],
+    ['script', '<script>', 'a'.repeat(16_384)],
+    ['textarea', '<textarea>', 'a'.repeat(16_384)],
+    ['plaintext', '<plaintext>', 'a'.repeat(16_384)],
+    ['chunks ending in a surrogate pair', '', `${'a'.repeat(16_382)}\u{1F600}`],
+])('flushes uninterrupted text before EOF: %s', async (_label, prefix, chunk) => {
+    const parser = new SAXParser({ sourceCodeLocationInfo: true });
+    const input = prefix + chunk.repeat(16);
+    let text = '';
+    let end = prefix.length;
+    parser.on('text', (token) => {
+        assert.equal(token.sourceCodeLocation!.startOffset, end);
+        end = token.sourceCodeLocation!.endOffset;
+        assert.equal(token.sourceCodeLocation!.endCol, end + 1);
+        text += token.text;
+    });
+    parser.write(prefix);
+    for (let i = 0; i < 16; i++) parser.write(chunk);
+    assert.isAtLeast(text.length, chunk.length * 12);
+    parser.end();
+    await finished(parser);
+    assert.equal(text, chunk.repeat(16));
+    assert.equal(end, input.length);
+});
+
+it.each([
+    ['a CDATA end delimiter', '<svg><![CDATA[', `${'a'.repeat(16_382)}]]`],
+    ['a character reference', '', `${'a'.repeat(16_380)}&not`],
+    ['a less-than sign in escaped script data', '<script><!--', `${'a'.repeat(16_383)}<`],
+    ['an ambiguous ampersand', '&q', 'a'.repeat(16_384)],
+])('flushes text before EOF when every chunk ends in %s', async (_label, prefix, chunk) => {
+    const parser = new SAXParser({ sourceCodeLocationInfo: true });
+    const input = prefix + chunk.repeat(16);
+    let length = 0;
+    let end = -1;
+    parser.on('text', ({ text, sourceCodeLocation }) => {
+        const { startOffset, endOffset, endCol } = sourceCodeLocation!;
+        if (end !== -1) assert.equal(startOffset, end);
+        // Each event covers exactly the source of its text, without the delimiter or reference that follows.
+        assert.equal(text, input.slice(startOffset, endOffset).replace('<![CDATA[', '').replaceAll('&not', '¬'));
+        assert.equal(endCol, endOffset + 1);
+        end = endOffset;
+        length += text.length;
+    });
+    parser.write(prefix);
+    for (let i = 0; i < 16; i++) parser.write(chunk);
+    assert.isAtLeast(length, chunk.length * 12);
+    parser.end();
+    await finished(parser);
+    assert.equal(end, input.length);
+});
+
+it('adds no replacement character after flushed null characters in foreign content', async () => {
+    const parser = new SAXParser();
+    let actual = '';
+    parser.on('text', (token) => {
+        actual += token.text;
+    });
+    parser.write(`<svg>${'\0'.repeat(70_000)}`);
+    parser.end('x');
+    await finished(parser);
+    // Each null character becomes a replacement character; the empty token that follows the flush adds none.
+    assert.equal(actual, `${'\uFFFD'.repeat(70_000)}x`);
+});
+
+it.each([
+    ['svg', '<svg/>'],
+    ['math', '<math/>'],
+    ['repeated svg', '<svg/><svg/><svg/>'],
+    ['svg inside math', '<math><svg/></math>'],
+])('leaves the namespace of a self-closing %s root', async (_name, prefix) => {
+    const parser = new SAXParser();
+    const events: string[] = [];
+    parser.on('comment', ({ text }) => events.push(`comment:${text}`));
+    parser.on('text', ({ text }) => events.push(`text:${text}`));
+    parser.end(`${prefix}<![CDATA[x]]>`);
+    await finished(parser);
+    // Back in HTML content, a CDATA section is a bogus comment rather than text.
+    assert.deepEqual(events, ['comment:[CDATA[x]]']);
+});
+
+it.each([
+    [
+        'after the end tag of an annotation-xml integration point',
+        '<math><annotation-xml encoding="text/html"></annotation-xml>',
+    ],
+    ['in desc inside svg inside math', '<math><svg><desc>'],
+    ['in mglyph inside mi', '<math><mi><mglyph>'],
+])('tokenizes MathML content %s', async (_name, prefix) => {
+    const parser = new SAXParser();
+    const events: string[] = [];
+    parser.on('comment', ({ text }) => events.push(`comment:${text}`));
+    parser.on('text', ({ text }) => events.push(`text:${text}`));
+    parser.end(`${prefix}<![CDATA[x]]>`);
+    await finished(parser);
+    // In MathML content, a CDATA section is text, as tree construction sees it.
+    assert.deepEqual(events, ['text:x']);
+});
+
+it.each([
+    ['mo end tag inside mi', '<math><mi></mo>'],
+    ['mi end tag inside annotation-xml', '<math><annotation-xml encoding="text/html"></mi>'],
+    [
+        'end tag of a nested HTML annotation-xml',
+        '<math><annotation-xml encoding="text/html"><annotation-xml></annotation-xml>',
+    ],
+    ['p end tag in svg inside mi', '<math><mi><svg></p>'],
+])("keeps an HTML integration-point frame open for another element's end tag: %s", async (_name, prefix) => {
+    const parser = new SAXParser();
+    const events: string[] = [];
+    parser.on('comment', ({ text }) => events.push(`comment:${text}`));
+    parser.on('text', ({ text }) => events.push(`text:${text}`));
+    parser.end(`${prefix}<![CDATA[x]]>`);
+    await finished(parser);
+    // Tree construction ignores a stray end tag or closes the nested element with it, so the CDATA section is still a
+    // bogus comment in HTML content.
+    assert.deepEqual(events, ['comment:[CDATA[x]]']);
+});
+
+it('only skips the first newline after pre, even when whitespace is flushed', async () => {
+    const parser = new SAXParser();
+    let text = '';
+    parser.on('text', (token) => {
+        text += token.text;
+    });
+    parser.write(`<pre>${' '.repeat(70_000)}`);
+    // The whitespace is flushed before the newline arrives.
+    assert.equal(text.length, 70_000);
+    parser.end('\ntext');
+    await finished(parser);
+    assert.equal(text, `${' '.repeat(70_000)}\ntext`);
+});
+
+it.each([
+    ['a start tag', '<pre><b>\ntext</b></pre>'],
+    ['an end tag', '<pre></b>\ntext</pre>'],
+])('keeps a newline after pre when %s comes between them', async (_name, html) => {
+    const parser = new SAXParser();
+    let text = '';
+    parser.on('text', (token) => {
+        text += token.text;
+    });
+    parser.end(html);
+    await finished(parser);
+    // Tree construction drops only a newline that directly follows the pre start tag.
+    assert.equal(text, '\ntext');
 });

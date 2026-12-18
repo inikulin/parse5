@@ -1,0 +1,72 @@
+name: Release
+
+on:
+    push:
+        branches:
+            - master
+
+permissions: {}
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+    select-mode:
+        if: github.repository == 'inikulin/parse5'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read #  to fetch code (actions/checkout)
+        outputs:
+            mode: ${{ steps.select-mode.outputs.mode }}
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: lts/*
+            - run: npm ci
+            - id: select-mode
+              uses: changesets/action/select-mode@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+
+    version:
+        needs: select-mode
+        if: needs.select-mode.outputs.mode == 'version'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write #  to push the release branch (changesets/action/version)
+            pull-requests: write #  to open the release PR (changesets/action/version)
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: lts/*
+                  package-manager-cache: false
+            - run: npm ci
+            - uses: changesets/action/version@ae32849d5ba541f9ae29e40e22a623bc13562f51 # v2.1.2
+              with:
+                  script: npm run version-packages
+                  commit-message: 'chore: version packages'
+                  pr-title: 'chore: version packages'
+
+    publish:
+        needs: select-mode
+        if: needs.select-mode.outputs.mode == 'publish'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: read #  to fetch code (actions/checkout)
+            id-token: write #  to stage packages with npm trusted publishing
+        steps:
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+            - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+              with:
+                  node-version: lts/*
+                  package-manager-cache: false
+            - run: npm ci
+            # changesets/action/publish can't stage yet (changesets/action#700), so stage
+            # with the CLI. `stagedPublishing` in .changeset/config.json runs `npm stage publish`.
+            - run: npm run release

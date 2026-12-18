@@ -1,9 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { finished } from 'node:stream/promises';
 import format from 'human-format';
-import { SAXParser } from '../../packages/parse5-sax-parser/dist/index.js';
-
-/* eslint-disable no-console */
+import { SAXParser } from 'parse5-sax-parser';
 
 const usageStart = process.memoryUsage().heapUsed;
 
@@ -15,11 +13,11 @@ const usageEnd = process.memoryUsage().heapUsed;
 
 async function parse() {
     const data = await readFile(new URL('../../test/data/huge-page/huge-page.html', import.meta.url), 'utf8');
-    let parsedDataSize = 0;
+    let size = 0;
     const stream = new SAXParser();
 
     for (let i = 0; i < 200; i++) {
-        parsedDataSize += data.length;
+        size += data.length;
         stream.write(data);
     }
 
@@ -27,7 +25,7 @@ async function parse() {
 
     await finished(stream);
 
-    return parsedDataSize;
+    return size;
 }
 
 console.log('Input data size:', format(parsedDataSize, { unit: 'B' }));

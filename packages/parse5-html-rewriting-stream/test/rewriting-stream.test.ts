@@ -331,6 +331,18 @@ describe('RewritingStream', () => {
         }),
     );
 
+    it(
+        'Should keep the prefix of adjusted foreign attributes',
+        createRewriterTest({
+            src: '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><a xlink:href="#x" xml:lang="en"></a></svg>',
+            expected:
+                '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"><a xlink:href="#x" xml:lang="en"></a></svg>',
+            assignTokenHandlers: (rewriter) => {
+                rewriter.on('startTag', (token) => rewriter.emitStartTag(token));
+            },
+        }),
+    );
+
     it('Last text chunk must be flushed (GH-271)', async () => {
         const parser = new RewritingStream();
         let foundText = false;
@@ -387,4 +399,55 @@ describe('RewritingStream', () => {
             },
         }),
     );
+
+    it.each([
+        '<div><script>a<b&&c</script>&lt;img src=x onerror=alert(1)&gt;</div>',
+        '<style></style>&lt;img src=x onerror=alert(1)&gt;',
+        '<p>&lt;img src=x onerror=alert(1)&gt;<script src="/app.js"></script></p>',
+        '<svg><style>&lt;img src=x onerror=alert(1)&gt;</svg>',
+    ])('emits only the text of raw text elements without escaping: %s', (src) =>
+        createRewriterTest({
+            src,
+            expected: src,
+            assignTokenHandlers: (rewriter) => {
+                rewriter.on('text', (token) => rewriter.emitText(token));
+            },
+        })(),
+    );
+});
+
+it.each([
+    ['plain text', 'a'.repeat(16_384)],
+    ['a split unknown character reference', `${'a'.repeat(16_381)}&no`],
+])('flushes long text while retaining exact raw source and locations: %s', async (_label, chunk) => {
+    const rewriter = new RewritingStream();
+    let raw = '';
+    let end = 0;
+    rewriter.on('text', (token, source) => {
+        assert.equal(token.sourceCodeLocation!.startOffset, end);
+        end = token.sourceCodeLocation!.endOffset;
+        raw += source;
+        rewriter.emitRaw(source);
+    });
+    for (let i = 0; i < 16; i++) rewriter.write(chunk);
+    assert.isAbove(raw.length, chunk.length * 12);
+    rewriter.end();
+    await finished(rewriter);
+    assert.equal(raw, chunk.repeat(16));
+    assert.equal(end, raw.length);
+});
+
+it('excludes a discarded EOF tag from raw text after a flush', async () => {
+    const rewriter = new RewritingStream();
+    let raw = '';
+    rewriter.on('text', (_token, source) => {
+        raw += source;
+    });
+    const text = 'a'.repeat(70_000);
+    rewriter.write(text);
+    // The text is flushed before the end of the input.
+    assert.equal(raw, text);
+    rewriter.end('<unfinished');
+    await finished(rewriter);
+    assert.equal(raw, text);
 });

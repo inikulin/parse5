@@ -1,4 +1,4 @@
-import { html, type Token } from 'parse5';
+import { TokenizerMode, type Token } from 'parse5';
 import {
     SAXParser,
     type EndTag,
@@ -59,7 +59,11 @@ import { escapeText, escapeAttribute } from 'entities/escape';
  * });
  * ```
  */
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- The stream class merges with an interface that describes its event overloads.
 export class RewritingStream extends SAXParser {
+    /** Whether text is currently tokenized without decoding character references. */
+    private inRawText = false;
+
     /** Note: `sourceCodeLocationInfo` is always enabled. */
     constructor() {
         super({ sourceCodeLocationInfo: true });
@@ -82,8 +86,21 @@ export class RewritingStream extends SAXParser {
 
     // Events
     protected override emitIfListenerExists(eventName: string, token: SaxToken): boolean {
+        if (eventName === 'startTag') {
+            // The tokenizer has already been switched to the state for this element's content.
+            const { state } = this.tokenizer;
+            this.inRawText =
+                state === TokenizerMode.RAWTEXT ||
+                state === TokenizerMode.SCRIPT_DATA ||
+                state === TokenizerMode.PLAINTEXT;
+        }
+
         if (!super.emitIfListenerExists(eventName, token)) {
             this.emitRaw(this._getRawHtml(token.sourceCodeLocation!));
+        }
+
+        if (eventName === 'endTag') {
+            this.inRawText = false;
         }
 
         // NOTE: don't skip new lines after `<pre>` and other tags,
@@ -94,7 +111,9 @@ export class RewritingStream extends SAXParser {
 
     // Emitter API
     protected override _emitToken(eventName: string, token: SaxToken): void {
-        this.emit(eventName, token, this._getRawHtml(token.sourceCodeLocation!));
+        const rawHtml = this._getRawHtml(token.sourceCodeLocation!);
+        // A listener may keep `rawHtml`: copy it, so that it does not keep the input it was sliced from alive.
+        this.emit(eventName, token, rawHtml.length < 13 ? rawHtml : ` ${rawHtml}`.slice(1));
     }
 
     /** Emits a serialized document type token into the output stream. */
@@ -121,7 +140,7 @@ export class RewritingStream extends SAXParser {
         let res = `<${token.tagName}`;
 
         for (const attr of token.attrs) {
-            res += ` ${attr.name}="${escapeAttribute(attr.value)}"`;
+            res += ` ${attr.prefix ? `${attr.prefix}:` : ''}${attr.name}="${escapeAttribute(attr.value)}"`;
         }
 
         res += token.selfClosing ? '/>' : '>';
@@ -136,12 +155,7 @@ export class RewritingStream extends SAXParser {
 
     /** Emits a serialized text token into the output stream. */
     public emitText({ text }: Text): void {
-        this.push(
-            !this.parserFeedbackSimulator.inForeignContent &&
-                html.hasUnescapedText(this.tokenizer.lastStartTagName, true)
-                ? text
-                : escapeText(text),
-        );
+        this.push(this.inRawText ? text : escapeText(text));
     }
 
     /** Emits a serialized comment token into the output stream. */
@@ -155,6 +169,7 @@ export class RewritingStream extends SAXParser {
     }
 }
 
+// oxlint-disable-next-line typescript/no-unsafe-declaration-merging -- needed to augment strongly typed event handlers
 export interface RewritingStream {
     /** Raised when the rewriter encounters a start tag. */
     on(event: 'startTag', listener: (startTag: StartTag, rawHtml: string) => void): this;
@@ -170,9 +185,9 @@ export interface RewritingStream {
     /**
      * Base event handler.
      *
-     * @param event Name of the event
-     * @param handler Event handler
+     * @param event - Name of the event
+     * @param handler - Event handler
      */
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     on(event: string, handler: (...args: any[]) => void): this;
 }

@@ -23,6 +23,10 @@ import { HtmlEntityDecoder, DecodingMode } from 'entities/decode';
 import { ERR, type ParserErrorHandler } from '../common/error-codes.js';
 import { TAG_ID, getTagID } from '../common/html.js';
 
+// The few attributes a tag usually has are scanned for a duplicate name; from this many on, the names are
+// collected in a Set instead, so that the check doesn't get quadratic in the number of attributes.
+const ATTR_NAME_SET_THRESHOLD = 64;
+
 //States
 const enum State {
     DATA,
@@ -224,6 +228,7 @@ export class Tokenizer {
     protected currentToken: Token | null = null;
     protected currentAttr: Attribute = { name: '', value: '' };
     private currentAttrLocation: Location | null = null;
+    private currentAttrNames: Set<string> | null = null;
     /**
      * `[start, end)` of `preprocessor.html` still to be appended to the attribute value, comment data or character
      * token being built (`_flushRun`): input that is used as is is appended as one slice, not a code point at a time.
@@ -255,6 +260,9 @@ export class Tokenizer {
                 }
 
                 this._extendRunWith(String.fromCodePoint(cp), 0);
+                // This callback runs twice for references that decode to two
+                // code points; keep `entityStartPos` valid if the chunk was dropped.
+                this.entityStartPos = this.preprocessor.pos - consumed + 1;
             },
             handler.onParseError
                 ? {
@@ -452,6 +460,38 @@ export class Tokenizer {
         this._runParsingLoop();
     }
 
+    /** @internal Flush completed streaming text without splitting an unfinished token. */
+    public flushCurrentCharacterToken(): void {
+        // Only completed text is flushed: an unfinished token stays intact, including a doctype that has no token yet.
+        if (
+            this.paused ||
+            this.active ||
+            !this.currentCharacterToken ||
+            this.currentToken ||
+            this.state === State.DOCTYPE ||
+            this.state === State.BEFORE_DOCTYPE_NAME ||
+            !this.preprocessor.willDropParsedChunk()
+        ) {
+            return;
+        }
+
+        // The last `pending` code units, a delimiter or character reference, are not text yet and stay buffered. They
+        // are ASCII, so they hold no preprocessing gap and no line break that the dropped gap history would have to keep.
+        const pending =
+            this.preprocessor.droppedBufferSize + this.preprocessor.pos + 1 - this.getCharacterTokenEndOffset();
+        // Hibernation left us before the next code point (possibly an incomplete surrogate).
+        this.preprocessor.advance();
+        this.currentLocation = this.getCurrentLocation(pending);
+        this.preprocessor.retreat(1);
+        this._emitCurrentCharacterToken(this.currentLocation);
+        // Keep a source range for CDATA delimiters or a later tag discarded at EOF. An empty null-character token
+        // would become a replacement character in foreign content.
+        this._createCharacterToken(TokenType.CHARACTER);
+        this.preprocessor.dropParsedChunk(Math.max(pending - 1, 0));
+        // Keep `entityStartPos` valid for a pending character reference.
+        this.entityStartPos = this.preprocessor.pos + 1 - pending;
+    }
+
     //Hibernation
     protected _ensureHibernation(): boolean {
         if (this.preprocessor.endOfChunkHit) {
@@ -562,19 +602,35 @@ export class Tokenizer {
 
     protected _leaveAttrName(): void {
         const token = this.currentToken as TagToken;
+        const { name } = this.currentAttr;
+        const names = this.currentAttrNames;
+        let duplicate: boolean;
 
-        if (getTokenAttr(token, this.currentAttr.name) === null) {
+        if (names === null) {
+            duplicate = getTokenAttr(token, name) !== null;
+            // Build the name set only once a new (65th) name is accepted, so a tag with 64 names and many
+            // duplicates does not build it.
+            if (!duplicate && token.attrs.length === ATTR_NAME_SET_THRESHOLD) {
+                this.currentAttrNames = new Set(token.attrs.map((attr) => attr.name)).add(name);
+            }
+        } else {
+            duplicate = names.has(name);
+            if (!duplicate) names.add(name);
+        }
+
+        if (duplicate) {
+            this._err(ERR.duplicateAttribute);
+        } else {
             token.attrs.push(this.currentAttr);
 
             if (token.location && this.currentAttrLocation) {
-                const attrLocations = (token.location.attrs ??= Object.create(null));
+                token.location.attrs ??= Object.create(null) as Record<string, Location>;
+                const attrLocations = token.location.attrs;
                 attrLocations[this.currentAttr.name] = this.currentAttrLocation;
 
                 // Set end location
                 this._leaveAttrValue();
             }
-        } else {
-            this._err(ERR.duplicateAttribute);
         }
     }
 
@@ -659,9 +715,12 @@ export class Tokenizer {
         this.currentToken = null;
 
         if (ct.location) {
+            // The token includes the current character (`>`), unless it was ended by EOF.
+            const size = Number(this.preprocessor.pos < this.preprocessor.html.length);
+
             ct.location.endLine = this.preprocessor.line;
-            ct.location.endCol = this.preprocessor.col + 1;
-            ct.location.endOffset = this.preprocessor.offset + 1;
+            ct.location.endCol = this.preprocessor.col + size;
+            ct.location.endOffset = this.preprocessor.offset + size;
         }
 
         this.currentLocation = this.getCurrentLocation(-1);
@@ -669,6 +728,8 @@ export class Tokenizer {
 
     protected emitCurrentTagToken(): void {
         const ct = this.currentToken as TagToken;
+
+        this.currentAttrNames = null;
 
         this.prepareToken(ct);
 
@@ -746,7 +807,9 @@ export class Tokenizer {
             location.endOffset = location.startOffset;
         }
 
-        this._emitCurrentCharacterToken(location);
+        // A token that is still open at EOF (eof-in-tag) is dropped. Pending
+        // characters end where that token started, rather than at EOF.
+        this._emitCurrentCharacterToken(this.currentToken?.location ?? location);
         this.handler.onEof({ type: TokenType.EOF, location });
         this.active = false;
     }
@@ -1268,7 +1331,7 @@ export class Tokenizer {
             this._createStartTagToken();
             this.state = State.TAG_NAME;
             this._stateTagName(cp);
-        } else
+        } else {
             switch (cp) {
                 case $.EXCLAMATION_MARK: {
                     this.state = State.MARKUP_DECLARATION_OPEN;
@@ -1298,6 +1361,7 @@ export class Tokenizer {
                     this._stateData(cp);
                 }
             }
+        }
     }
 
     // End tag open state
@@ -1307,7 +1371,7 @@ export class Tokenizer {
             this._createEndTagToken();
             this.state = State.TAG_NAME;
             this._stateTagName(cp);
-        } else
+        } else {
             switch (cp) {
                 case $.GREATER_THAN_SIGN: {
                     this._err(ERR.missingEndTagName);
@@ -1327,6 +1391,7 @@ export class Tokenizer {
                     this._stateBogusComment(cp);
                 }
             }
+        }
     }
 
     // Tag name state
@@ -2450,7 +2515,7 @@ export class Tokenizer {
         if (isAsciiUpper(cp)) {
             this._createDoctypeToken(String.fromCharCode(toAsciiLower(cp)));
             this.state = State.DOCTYPE_NAME;
-        } else
+        } else {
             switch (cp) {
                 case $.SPACE:
                 case $.LINE_FEED:
@@ -2488,6 +2553,7 @@ export class Tokenizer {
                     this.state = State.DOCTYPE_NAME;
                 }
             }
+        }
     }
 
     // DOCTYPE name state
@@ -3099,7 +3165,11 @@ export class Tokenizer {
     // Character reference state
     //------------------------------------------------------------------
     protected _stateCharacterReference(): void {
-        let length = this.entityDecoder.write(this.preprocessor.html, this.preprocessor.pos);
+        // The decoder reads the buffer itself: hand back the code point the parsing loop consumed,
+        // so that a line break is counted only when it is read again.
+        this.preprocessor.retreat(1);
+
+        let length = this.entityDecoder.write(this.preprocessor.html, this.preprocessor.pos + 1);
 
         if (length < 0) {
             if (this.preprocessor.lastChunkWritten) {

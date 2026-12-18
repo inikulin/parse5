@@ -1,13 +1,14 @@
+import { fileURLToPath } from 'node:url';
 import { it, assert, describe } from 'vitest';
 import { Tokenizer, TokenizerMode, type Token } from 'parse5';
 import { generateTokenizationTests } from 'parse5-test-utils/utils/generate-tokenization-tests.js';
 
-const dataPath = new URL('../../../../test/data/html5lib-tests/tokenizer', import.meta.url);
+const dataPath = fileURLToPath(new URL('../../../../test/data/html5lib-tests/tokenizer', import.meta.url));
 const tokenizerOpts = {
     sourceCodeLocationInfo: true,
 };
 
-generateTokenizationTests('Tokenizer', dataPath.pathname, (handler) => new Tokenizer(tokenizerOpts, handler));
+generateTokenizationTests('Tokenizer', dataPath, (handler) => new Tokenizer(tokenizerOpts, handler));
 
 function noop(): void {
     // Noop
@@ -269,6 +270,32 @@ describe('Tokenizer methods', () => {
         tokenizer.write('>', true);
     });
 
+    it.each([
+        ['a CDATA end delimiter', '<![CDATA[', 'aaaaaa]]'],
+        ['a character reference', '', 'aaaa&not'],
+    ])('drops the flushed input when every chunk ends in %s', (_label, prefix, chunk) => {
+        const tokenizer = new Tokenizer(tokenizerOpts, {
+            onCharacter: noop,
+            onWhitespaceCharacter: noop,
+            onNullCharacter: noop,
+            onComment: noop,
+            onDoctype: noop,
+            onStartTag: noop,
+            onEndTag: noop,
+            onEof: noop,
+        });
+        tokenizer.inForeignNode = true;
+        tokenizer.preprocessor.bufferWaterline = 8;
+        tokenizer.write(prefix, false);
+        for (let i = 0; i < 1000; i++) {
+            tokenizer.write(chunk, false);
+            tokenizer.flushCurrentCharacterToken();
+            assert.isBelow(tokenizer.preprocessor.html.length, 3 * chunk.length);
+            // The current code point keeps its offset after the drop.
+            assert.equal(tokenizer.preprocessor.offset, prefix.length + (i + 1) * chunk.length - 1);
+        }
+    });
+
     it('should pause and resume', () => {
         let count = 0;
         const tokenizer = new Tokenizer(tokenizerOpts, {
@@ -307,6 +334,32 @@ describe('Tokenizer methods', () => {
         assert.strictEqual(count, 4);
     });
 
+    // TODO: upstream to html5lib-tests
+    it('should not pair a low surrogate with a following low surrogate', () => {
+        const errors: string[] = [];
+        let tagName = '';
+        const tokenizer = new Tokenizer(tokenizerOpts, {
+            onComment: noop,
+            onDoctype: noop,
+            onStartTag(t): void {
+                ({ tagName } = t);
+            },
+            onEndTag: noop,
+            onEof: noop,
+            onCharacter: noop,
+            onNullCharacter: noop,
+            onWhitespaceCharacter: noop,
+            onParseError(err): void {
+                errors.push(err.code);
+            },
+        });
+
+        tokenizer.write('<a\uDC00\uDC00\uD83D\uDE00\uDFFF>', true);
+
+        assert.strictEqual(tagName, 'a\uDC00\uDC00\uD83D\uDE00\uDFFF');
+        assert.deepStrictEqual(errors, Array.from({ length: 3 }).fill('surrogate-in-input-stream'));
+    });
+
     it('should throw if setting the state to an unknown value', () => {
         const tokenizer = new Tokenizer(tokenizerOpts, {} as never);
         tokenizer.state = -1 as never;
@@ -343,5 +396,76 @@ describe('Tokenizer methods', () => {
                 ['d', 'd=3'],
             ],
         );
+    });
+
+    // TODO: upstream to html5lib-tests
+    it('should not skip input after a character reference that decodes to two code points', () => {
+        const tagNames: string[] = [];
+        let chars = '';
+        const tokenizer = new Tokenizer(tokenizerOpts, {
+            onComment: noop,
+            onDoctype: noop,
+            onStartTag(t): void {
+                tagNames.push(t.tagName);
+            },
+            onEndTag: noop,
+            onEof: noop,
+            onCharacter(t): void {
+                chars += t.chars;
+            },
+            onNullCharacter: noop,
+            onWhitespaceCharacter: noop,
+        });
+
+        // Set a small waterline, so the chunk is dropped when the whitespace is emitted
+        tokenizer.preprocessor.bufferWaterline = 8;
+        tokenizer.write(`${' '.repeat(10)}&nvlt;text<a>`, true);
+
+        assert.strictEqual(chars, '<\u20D2text');
+        assert.deepStrictEqual(tagNames, ['a']);
+    });
+});
+
+describe('Tokenizer attributes', () => {
+    it('should detect duplicates in a tag with many attributes without scanning them', () => {
+        const names = Array.from({ length: 2000 }, (_, i) => `a${i}`);
+        const duplicates = [...names.slice(0, 100), ...names.slice(-100)];
+        const tags: Token.TagToken[] = [];
+        let duplicateCount = 0;
+        const tokenizer = new Tokenizer(tokenizerOpts, {
+            onComment: noop,
+            onDoctype: noop,
+            onStartTag(t): void {
+                tags.push(t);
+            },
+            onEndTag: noop,
+            onEof: noop,
+            onCharacter: noop,
+            onNullCharacter: noop,
+            onWhitespaceCharacter: noop,
+            onParseError(err): void {
+                duplicateCount += Number(err.code === 'duplicate-attribute');
+            },
+        });
+
+        // Count the reads of earlier attributes while the rest of the tag is tokenized.
+        let reads = 0;
+        tokenizer.write('<div ', false);
+        const token = Reflect.get(tokenizer, 'currentToken') as Token.TagToken;
+        token.attrs = new Proxy(token.attrs, {
+            get(target, key, receiver): unknown {
+                if (typeof key === 'string' && /^\d+$/.test(key)) reads++;
+                return Reflect.get(target, key, receiver);
+            },
+        });
+        tokenizer.write(`${names.join('=1 ')}=1 ${duplicates.join('=2 ')}=2><p a0=3>`, true);
+
+        // A scan per attribute would read about `names.length ** 2 / 2` entries.
+        assert.isBelow(reads, names.length * 10);
+        assert.strictEqual(tags[0].attrs.length, names.length);
+        assert.ok(tags[0].attrs.every((attr, i) => attr.name === names[i] && attr.value === '1'));
+        assert.strictEqual(duplicateCount, duplicates.length);
+        // The next tag does not see the names of the wide one.
+        assert.deepStrictEqual(tags[1].attrs, [{ name: 'a0', value: '3' }]);
     });
 });

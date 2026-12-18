@@ -2,6 +2,7 @@ import { it, assert } from 'vitest';
 import type { ParserOptions, TreeAdapter, TreeAdapterTypeMap, ParserError } from 'parse5';
 import * as fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { serializeToDatFileFormat } from './serialize-to-dat-file-format.js';
 import { generateTestsForEachTreeAdapter } from './common.js';
 import { parseDatFile, type DatFile } from './parse-dat-file.js';
@@ -18,7 +19,7 @@ export function loadTreeConstructionTestData<T extends TreeAdapterTypeMap>(
 ): TreeConstructionTestData<T>[] {
     const tests: TreeConstructionTestData<T>[] = [];
 
-    const dataDirPath = dataDir.pathname;
+    const dataDirPath = fileURLToPath(dataDir);
     const testSetFileNames = fs.readdirSync(dataDir);
     const dirName = path.basename(dataDirPath);
 
@@ -202,13 +203,13 @@ export function generateParsingTests(
     prefix: string,
     {
         withoutErrors,
-        expectErrors: expectError = [],
+        expectErrors = [],
         suitePath = treePath,
     }: { withoutErrors?: boolean; expectErrors?: string[]; suitePath?: URL },
     parse: ParseMethod<TreeAdapterTypeMap>,
 ): void {
     generateTestsForEachTreeAdapter(name, (treeAdapter) => {
-        const errorsToExpect = new Set(expectError);
+        const errorsToExpect = new Set(expectErrors);
 
         const tests = loadTreeConstructionTestData(suitePath, treeAdapter);
         const isDefaultSuite = suitePath.href === treePath.href;

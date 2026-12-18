@@ -1,11 +1,14 @@
-import { it } from 'vitest';
+import { it, assert } from 'vitest';
+import { serialize, type DefaultTreeAdapterTypes } from 'parse5';
 import { ParserStream } from '../lib/index.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { makeChunks, generateTestsForEachTreeAdapter, finished } from 'parse5-test-utils/utils/common.js';
 import { runInNewContext } from 'node:vm';
 
 function pause(): Promise<void> {
-    return new Promise((resolve) => setTimeout(resolve, 5));
+    return new Promise((resolve) => {
+        setTimeout(resolve, 5);
+    });
 }
 
 const suitePath = new URL('../../../test/data/tree-construction-scripting', import.meta.url);
@@ -23,6 +26,7 @@ generateParsingTests(
             ? ParserStream.getFragmentStream(test.fragmentContext, opts)
             : new ParserStream(opts);
 
+        // oxlint-disable-next-line typescript/no-misused-promises -- The stream stays paused until resume() is called.
         parser.on('script', async (scriptElement, documentWrite, resume) => {
             const scriptTextNode = opts.treeAdapter.getChildNodes(scriptElement)[0];
             const script = scriptTextNode ? opts.treeAdapter.getTextNodeContent(scriptTextNode) : '';
@@ -78,4 +82,22 @@ generateTestsForEachTreeAdapter('ParserStream', (treeAdapter) => {
 
         return finished(parser);
     });
+});
+
+it('decides an annotation-xml integration point from its start tag', async () => {
+    const parser = new ParserStream();
+
+    parser.on('script', (scriptElement, _documentWrite, resume) => {
+        (scriptElement.parentNode as DefaultTreeAdapterTypes.Element).attrs[0].value = 'application/xml';
+        resume();
+    });
+
+    parser.end('<math><annotation-xml encoding=text/html><script></script><x-a/>TAIL<![CDATA[x]]>');
+    await finished(parser);
+
+    // The script edits `encoding` after the start tag, so the element stays an HTML integration point.
+    assert.strictEqual(
+        serialize(parser.document),
+        '<html><head></head><body><math><annotation-xml encoding="application/xml"><script></script><x-a>TAIL<!--[CDATA[x]]--></x-a></annotation-xml></math></body></html>',
+    );
 });
