@@ -226,12 +226,8 @@ export class Tokenizer {
     protected currentLocation: Location | null;
     protected currentCharacterToken: CharacterToken | null = null;
     /**
-     * Number of source code units of the character reference that started the current character token, or `0` if the
-     * token was not started by a reference (or there is no current token). A reference contains no line break, so
-     * this is also the number of columns the reference occupies.
-     *
-     * Read by the parser, which uses it to start a token after an ignored leading newline that came from a
-     * character reference.
+     * Length in source code units of the character reference that started the current character token, `0` if the
+     * token was not started by one. Read by the parser to locate text after an ignored newline from a reference.
      *
      * @internal
      */

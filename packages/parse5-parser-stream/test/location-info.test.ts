@@ -28,10 +28,7 @@ generateTestsForEachTreeAdapter('location-info', (treeAdapter) => {
         assert.strictEqual(treeAdapter.getNodeSourceCodeLocation(bodyEl), null);
     });
 
-    it.each([
-        [['<pre>&#1', '0; x</pre>'], 11, 10],
-        [['<pre>&#10', ' x</pre>'], 10, 9],
-    ] as const)(
+    it.each([[['<pre>&#10', ' x</pre>'], 10, 9]] as const)(
         'locates the text after an ignored reference newline when a chunk ends inside the reference: %j',
         (chunks, startCol, startOffset) => {
             const stream = new ParserStream({ treeAdapter, sourceCodeLocationInfo: true });

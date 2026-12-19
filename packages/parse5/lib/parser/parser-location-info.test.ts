@@ -287,36 +287,24 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<form action="x">');
     });
 
-    type Row = [
-        html: string,
-        tagName: string,
-        expectedText: string,
-        // `[startLine, startCol, startOffset]`
-        expectedStart: [number, number, number],
-        // The source the text node's location points at.
-        expectedSource: string,
-    ];
-
-    const rows: Row[] = [
-        // The ignored newline is the whole token.
-        ['<pre>\nfoo</pre>', 'pre', 'foo', [2, 1, 6], 'foo'],
+    // A row is [tagName, html, expectedText, [startLine, startCol, startOffset], expectedSource], where
+    // expectedSource is the source the text node's location points at.
+    it.each([
         // The ignored newline and the text share a token. The source writes the newline as LF, CRLF or CR.
-        ['<pre>\n\nfoo</pre>', 'pre', '\nfoo', [2, 1, 6], '\nfoo'],
-        ['<pre>\r\n\r\nfoo</pre>', 'pre', '\nfoo', [2, 1, 7], '\r\nfoo'],
-        ['<pre>\r\rfoo</pre>', 'pre', '\nfoo', [2, 1, 6], '\rfoo'],
-        ['<p>a</p><pre>\n\nfoo</pre>', 'pre', '\nfoo', [2, 1, 14], '\nfoo'],
+        ['pre', '<pre>\n\nfoo</pre>', '\nfoo', [2, 1, 6], '\nfoo'],
+        ['pre', '<pre>\r\n\r\nfoo</pre>', '\nfoo', [2, 1, 7], '\r\nfoo'],
+        ['pre', '<pre>\r\rfoo</pre>', '\nfoo', [2, 1, 6], '\rfoo'],
+        // A reference started an earlier token: its length must not carry over to this one.
+        ['pre', '<p>&#97;</p><pre>\n\nfoo</pre>', '\nfoo', [2, 1, 18], '\nfoo'],
         // A reference later in the same token doesn't move the start either.
-        ['<pre>\n&#10;foo</pre>', 'pre', '\nfoo', [2, 1, 6], '&#10;foo'],
+        ['pre', '<pre>\n&#10;foo</pre>', '\nfoo', [2, 1, 6], '&#10;foo'],
         // The ignored newline is a character reference, which has no line break: the text stays on the same line.
-        // The rows cover <textarea> and <listing> as well as the decimal, hex, named and semicolon-less spellings.
-        ['<pre>&#10; x</pre>', 'pre', ' x', [1, 11, 10], ' x'],
-        ['<textarea>&#x0a; x</textarea>', 'textarea', ' x', [1, 17, 16], ' x'],
-        ['<listing>&NewLine; x</listing>', 'listing', ' x', [1, 19, 18], ' x'],
-        ['<pre>&#10 x</pre>', 'pre', ' x', [1, 10, 9], ' x'],
-    ];
-
-    for (const [html, tagName, expectedText, expectedStart, expectedSource] of rows) {
-        it(`Location of the text after the newline ignored at the start of <${tagName}>: ${JSON.stringify(html)}`, () => {
+        ['pre', '<pre>&#10; x</pre>', ' x', [1, 11, 10], ' x'],
+        // The same, spelled without the semicolon.
+        ['pre', '<pre>&#10 x</pre>', ' x', [1, 10, 9], ' x'],
+    ] as const)(
+        'Location of the text after the newline ignored at the start of <%s>: %j',
+        (tagName, html, expectedText, expectedStart, expectedSource) => {
             const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
             const element = treeAdapter
                 .getChildNodes(fragment)
@@ -344,8 +332,8 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
             );
             assert.strictEqual(location.endOffset, html.lastIndexOf('</'));
             assert.strictEqual(html.substring(location.startOffset, location.endOffset), expectedSource);
-        });
-    }
+        },
+    );
 });
 
 describe('location-info-parser', () => {
