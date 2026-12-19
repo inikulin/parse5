@@ -17,13 +17,13 @@
         "oxlint": "^1.98.0",
         "oxlint-tsgolint": "^7.0.2009",
         "ts-node": "^10.9.2",
-        "typedoc": "^0.28.20",
+        "typeref": "^0.2.0",
         "typescript": "^6.0.3",
         "vitest": "^5.1.2"
     },
     "scripts": {
         "build": "tsc --build packages/*/tsconfig.build.json test/tsconfig.build.json",
-        "build:docs": "typedoc",
+        "build:docs": "npm run build -- --declarationMap && node -e \"fs.rmSync('docs/build', { recursive: true, force: true })\" && typeref",
         "format": "oxlint --fix && oxfmt '**/*.{js,ts,md,json,yml}'",
         "lint": "oxlint --type-check && oxfmt '**/*.{js,ts,md,json,yml}' --check",
         "unit-tests": "vitest run",
@@ -38,6 +38,16 @@
         "release": "npm run build && changeset publish --stage",
         "prepare": "husky",
         "prepublish": "npm run build"
+    },
+    "typeref": {
+        "name": "parse5",
+        "packages": [
+            "packages/*"
+        ],
+        "out": "docs/build",
+        "links": {
+            "domhandler": "https://domhandler.js.org/"
+        }
     },
     "nano-staged": {
         "*.{js,ts}": [
