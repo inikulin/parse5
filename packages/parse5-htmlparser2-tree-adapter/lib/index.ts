@@ -27,6 +27,16 @@ export type Htmlparser2TreeAdapterMap = TreeAdapterTypeMap<
     ProcessingInstruction
 >;
 
+/**
+ * The name an attribute is stored under in `attribs`. Foreign-content
+ * adjustment splits `xlink:href` into prefix `xlink` and name `href`, so
+ * storing by name alone would collide with a plain `href` attribute on the
+ * same element and silently drop one of the two.
+ */
+function getQualifiedAttrName(attr: Token.Attribute): string {
+    return attr.prefix ? `${attr.prefix}:${attr.name}` : attr.name;
+}
+
 function enquoteDoctypeId(id: string): string {
     const quote = id.includes('"') ? "'" : '"';
 
@@ -77,7 +87,7 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
         const attribsPrefix = Object.create(null) as Record<string, string | undefined>;
 
         for (let i = 0; i < attrs.length; i++) {
-            const attrName = attrs[i].name;
+            const attrName = getQualifiedAttrName(attrs[i]);
 
             attribs[attrName] = attrs[i].value;
             attribsNamespace[attrName] = attrs[i].namespace;
@@ -209,7 +219,7 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
 
     adoptAttributes(recipient: Element, attrs: Token.Attribute[]): void {
         for (let i = 0; i < attrs.length; i++) {
-            const attrName = attrs[i].name;
+            const attrName = getQualifiedAttrName(attrs[i]);
 
             if (recipient.attribs[attrName] === undefined) {
                 recipient.attribs[attrName] = attrs[i].value;
@@ -233,7 +243,12 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 
     getAttrList(element: Element): Token.Attribute[] {
-        return element.attributes;
+        // `attribs` keys are qualified names (see `getQualifiedAttrName`);
+        // attribute tokens carry the local name and prefix separately.
+        return element.attributes.map((attr) => {
+            const prefix = attr.prefix ? `${attr.prefix}:` : '';
+            return prefix && attr.name.startsWith(prefix) ? { ...attr, name: attr.name.slice(prefix.length) } : attr;
+        });
     },
 
     //Node data
