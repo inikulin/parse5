@@ -286,6 +286,54 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.ok(location);
         assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<form action="x">');
     });
+
+    // A row is [tagName, html, expectedText, [startLine, startCol, startOffset], expectedSource], where
+    // expectedSource is the source the text node's location points at.
+    it.each([
+        // The ignored newline and the text share a token. The source writes the newline as LF, CRLF or CR.
+        ['pre', '<pre>\n\nfoo</pre>', '\nfoo', [2, 1, 6], '\nfoo'],
+        ['pre', '<pre>\r\n\r\nfoo</pre>', '\nfoo', [2, 1, 7], '\r\nfoo'],
+        ['pre', '<pre>\r\rfoo</pre>', '\nfoo', [2, 1, 6], '\rfoo'],
+        // A reference started an earlier token: its length must not carry over to this one.
+        ['pre', '<p>&#97;</p><pre>\n\nfoo</pre>', '\nfoo', [2, 1, 18], '\nfoo'],
+        // A reference later in the same token doesn't move the start either.
+        ['pre', '<pre>\n&#10;foo</pre>', '\nfoo', [2, 1, 6], '&#10;foo'],
+        // The ignored newline is a character reference, which has no line break: the text stays on the same line.
+        ['pre', '<pre>&#10; x</pre>', ' x', [1, 11, 10], ' x'],
+        // The same, spelled without the semicolon.
+        ['pre', '<pre>&#10 x</pre>', ' x', [1, 10, 9], ' x'],
+    ] as const)(
+        'Location of the text after the newline ignored at the start of <%s>: %j',
+        (tagName, html, expectedText, expectedStart, expectedSource) => {
+            const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+            const element = treeAdapter
+                .getChildNodes(fragment)
+                .find((node) => treeAdapter.getTagName(node) === tagName)!;
+            const text = treeAdapter.getChildNodes(element)[0];
+            const location = treeAdapter.getNodeSourceCodeLocation(text);
+            const [startLine, startCol, startOffset] = expectedStart;
+
+            assert.strictEqual(treeAdapter.getTextNodeContent(text), expectedText);
+            assert.ok(location);
+            assert.strictEqual(
+                location.startLine,
+                startLine,
+                'startLine should be the line of the first kept character',
+            );
+            assert.strictEqual(
+                location.startCol,
+                startCol,
+                'startCol should be the column of the first kept character',
+            );
+            assert.strictEqual(
+                location.startOffset,
+                startOffset,
+                'startOffset should point to the first kept character',
+            );
+            assert.strictEqual(location.endOffset, html.lastIndexOf('</'));
+            assert.strictEqual(html.substring(location.startOffset, location.endOffset), expectedSource);
+        },
+    );
 });
 
 describe('location-info-parser', () => {
