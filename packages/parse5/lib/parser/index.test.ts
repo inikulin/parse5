@@ -174,6 +174,18 @@ describe('parser', () => {
         );
     });
 
+    // TODO: upstream to html5lib-tests
+    it.each([
+        ['<template><table><form></table>', '<template><table><form></form></table></template>'],
+        // The form element pointer is ignored inside a template, so an open `form` does not make the nested one go away.
+        ['<form><template><table><form></table>', '<form><template><table><form></form></table></template></form>'],
+        // Outside a template the `form` becomes the form element pointer, so a second one is still dropped.
+        ['<table><form><form>', '<table><form></form></table>'],
+        ['<template><table><form><form></table>', '<template><table><form></form><form></form></table></template>'],
+    ])('a form start tag in a table inside a template is inserted - %s', (input, expected) => {
+        expect(serialize(parseFragment(input))).toBe(expected);
+    });
+
     it('Regression - CRLF inside </noscript> (GH-710)', () => {
         const onParseError = vi.fn<ParserErrorHandler>();
         parse('<!doctype html><noscript>foo</noscript\r\n>', { onParseError });
