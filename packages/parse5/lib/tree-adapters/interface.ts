@@ -44,7 +44,19 @@ export interface ElementCreationContext<T extends TreeAdapterTypeMap = TreeAdapt
  *
  * @see Have a look at the default tree adapter for reference.
  */
-export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> {
+export interface TreeAdapter<
+    T extends TreeAdapterTypeMap & {
+        parentNode: T['node'];
+        childNode: T['node'];
+        document: T['parentNode'];
+        documentFragment: T['parentNode'];
+        element: T['parentNode'] & T['childNode'];
+        commentNode: T['childNode'];
+        textNode: T['childNode'];
+        template: T['element'];
+        documentType: T['childNode'];
+    } = TreeAdapterTypeMap,
+> {
     /**
      * Copies attributes to the given element. Only attributes that are not yet present in the element are copied.
      *
