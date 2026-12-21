@@ -18,7 +18,7 @@
         "oxlint-tsgolint": "^7.1.2000",
         "ts-node": "^10.9.2",
         "typeref": "^0.5.0",
-        "typescript": "^6.0.3",
+        "typescript": "^7.1.2",
         "vitest": "^5.1.2"
     },
     "scripts": {
