@@ -57,6 +57,22 @@ describe('serializer', () => {
         assert.equal(serialize(svgBr), '<div></div>');
     });
 
+    it.each(['pre', 'textarea', 'listing'])('keeps a leading newline in <%s> when serializing', (tagName) => {
+        // The parser drops the first newline after the start tag, so
+        // the text is '\nhello' and serializing has to add one back.
+        const document = parse(`<${tagName}>\n\nhello</${tagName}>`);
+        const serialized = serialize(document);
+
+        assert.equal(serialized, `<html><head></head><body><${tagName}>\n\nhello</${tagName}></body></html>`);
+        assert.equal(serialize(parse(serialized)), serialized);
+    });
+
+    it('does not add a newline to <pre> without a leading newline', () => {
+        const document = parse('<pre>\nhello</pre>');
+
+        assert.equal(serialize(document), '<html><head></head><body><pre>hello</pre></body></html>');
+    });
+
     it('serializes unknown node to empty string', () => {
         const unknown = {} as never;
         assert.strictEqual(serialize(unknown), '');
