@@ -143,7 +143,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
     // oxlint-disable-next-line typescript/no-explicit-any
     override end(chunk?: any, encoding?: any, callback?: any): any {
         this.lastChunkWritten = true;
-        super.end(chunk || '', encoding as BufferEncoding, callback as (() => void) | undefined);
+        return super.end(chunk || '', encoding as BufferEncoding, callback as (() => void) | undefined);
     }
 }
 

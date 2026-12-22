@@ -36,6 +36,14 @@ describe('ParserStream', () => {
         assert.ok(parser.document.childNodes.length > 0);
     });
 
+    it('returns the stream from end(), like other writable streams', async () => {
+        const parser = new ParserStream();
+
+        assert.strictEqual(parser.end('<p>'), parser);
+
+        await finished(parser);
+    });
+
     it('Should not accept binary input (GH-269)', () => {
         const stream = new ParserStream();
         const buf = Buffer.from('test');
