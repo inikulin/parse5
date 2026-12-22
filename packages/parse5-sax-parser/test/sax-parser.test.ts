@@ -316,3 +316,16 @@ it.each([
     // Tree construction drops only a newline that directly follows the pre start tag.
     assert.equal(text, '\ntext');
 });
+
+it.each([
+    ['pre', '<svg><pre>\nx'],
+    ['listing', '<math><listing>\nx'],
+])('skips the newline after %s when it ends SVG/MathML content', async (_name, html) => {
+    const parser = new SAXParser();
+    const texts: string[] = [];
+    parser.on('text', ({ text }) => texts.push(text));
+    parser.end(html);
+    await finished(parser);
+    // Tree construction closes the SVG/MathML element and handles the tag as HTML, which drops the newline.
+    assert.deepEqual(texts, ['x']);
+});
