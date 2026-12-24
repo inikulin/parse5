@@ -154,6 +154,21 @@ function serializeNodes<T extends TreeAdapterTypeMap>(nodes: T['node'][], option
                             isHtml && tn === $.TEMPLATE ? treeAdapter.getTemplateContent(node) : node,
                         ) ?? [];
                     index = 0;
+
+                    // The parser drops a newline right after the start tag of
+                    // these elements, so serializing one whose text starts
+                    // with a newline needs an extra one to keep it.
+                    // https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments
+                    if (isHtml && (tn === $.PRE || tn === $.TEXTAREA || tn === $.LISTING)) {
+                        const firstChild = nodes[0];
+                        if (
+                            firstChild &&
+                            treeAdapter.isTextNode(firstChild) &&
+                            treeAdapter.getTextNodeContent(firstChild).startsWith('\n')
+                        ) {
+                            html += '\n';
+                        }
+                    }
                 }
             } else if (treeAdapter.isTextNode(node)) {
                 html += serializeTextNode(node, options);
