@@ -1,5 +1,5 @@
 import { it, assert } from 'vitest';
-import { serialize, type DefaultTreeAdapterTypes } from 'parse5';
+import { parse, serialize, type DefaultTreeAdapterTypes } from 'parse5';
 import { ParserStream } from '../lib/index.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { makeChunks, generateTestsForEachTreeAdapter, finished } from 'parse5-test-utils/utils/common.js';
@@ -81,6 +81,23 @@ generateTestsForEachTreeAdapter('ParserStream', (treeAdapter) => {
         parser.end('dawg');
 
         return finished(parser);
+    });
+
+    it.each(['', '<p>four</p>'])('parses writes that are still queued when end(%j) is called', async (lastChunk) => {
+        const opts = { treeAdapter, sourceCodeLocationInfo: true };
+        const chunks = ['<body><script></script>', '<p>one</p>', '<p>t', 'wo &am', 'p; three</p>'];
+        const parser = new ParserStream(opts);
+
+        parser.on('script', (_scriptElement, _documentWrite, resume) => setTimeout(resume, 0));
+
+        for (const chunk of chunks) {
+            parser.write(chunk);
+        }
+        parser.end(lastChunk);
+
+        await finished(parser);
+
+        assert.deepEqual(parser.document, parse(chunks.join('') + lastChunk, opts));
     });
 });
 

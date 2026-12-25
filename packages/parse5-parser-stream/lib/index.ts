@@ -135,7 +135,10 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
         }
 
         this.writeCallback = callback;
-        this.parser.tokenizer.write(chunk, this.lastChunkWritten, this.writeCallback);
+        // `end()` may be called while writes are still queued, e.g. behind a suspended script. Only the chunk that has
+        // nothing queued after it is the last one.
+        const isLastChunk = this.lastChunkWritten && this.writableLength === chunk.length;
+        this.parser.tokenizer.write(chunk, isLastChunk, this.writeCallback);
     }
 
     // TODO [engine:node@>=16]: Due to issues with Node < 16, we are overriding `end` instead of `_final`.
