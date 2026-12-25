@@ -2979,9 +2979,16 @@ function inputStartTagInTable<T extends TreeAdapterTypeMap>(p: Parser<T>, token:
 }
 
 function formStartTagInTable<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken): void {
-    if (!p.formElement && p.openElements.tmplCount === 0) {
+    const inTemplate = p.openElements.tmplCount > 0;
+
+    // The form element pointer is not used inside a template: the element is inserted without it, as in body.
+    if (!p.formElement || inTemplate) {
         p._insertElement(token, NS.HTML);
-        p.formElement = p.openElements.current;
+
+        if (!inTemplate) {
+            p.formElement = p.openElements.current;
+        }
+
         p.openElements.pop();
     }
 }
