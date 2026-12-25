@@ -1478,6 +1478,33 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
                 }
 
                 token.chars = token.chars.slice(1);
+
+                if (token.location) {
+                    //NOTE: the ignored newline is no longer part of the token, so the location starts after it.
+                    let { startLine, startCol, startOffset } = token.location;
+
+                    if (this.tokenizer.leadingCharacterReferenceLength > 0) {
+                        // The newline was written as a character reference (e.g. `&#10;`), which contains no line
+                        // break: the text stays on the same line, after the reference.
+                        startCol += this.tokenizer.leadingCharacterReferenceLength;
+                        startOffset += this.tokenizer.leadingCharacterReferenceLength;
+                    } else {
+                        // In the source, the newline is either a single LF, a single CR or a CRLF pair.
+                        const { html, droppedBufferSize } = this.tokenizer.preprocessor;
+                        const newlineOffset = token.location.startOffset - droppedBufferSize;
+                        const newlineLength =
+                            html.charCodeAt(newlineOffset) === unicode.CODE_POINTS.CARRIAGE_RETURN &&
+                            html.charCodeAt(newlineOffset + 1) === unicode.CODE_POINTS.LINE_FEED
+                                ? 2
+                                : 1;
+
+                        startLine += 1;
+                        startCol = 1;
+                        startOffset += newlineLength;
+                    }
+
+                    token.location = { ...token.location, startLine, startCol, startOffset };
+                }
             }
         }
 
