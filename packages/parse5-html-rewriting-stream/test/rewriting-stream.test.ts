@@ -401,6 +401,21 @@ describe('RewritingStream', () => {
     );
 
     it.each([
+        ['<!DOCTYPE><p>x', '<!DOCTYPE ><p>x'],
+        [`<!DOCTYPE html PUBLIC 'a"b'><p>x`, `<!DOCTYPE html PUBLIC 'a"b'><p>x`],
+        [`<!DOCTYPE html SYSTEM 'a"b'><p>x`, `<!DOCTYPE html SYSTEM 'a"b'><p>x`],
+        [`<!DOCTYPE html PUBLIC 'a' 'b'><p>x`, '<!DOCTYPE html PUBLIC "a" "b"><p>x'],
+    ])('emitDoctype serializes a doctype that it is handed unchanged: %s', (src, expected) =>
+        createRewriterTest({
+            src,
+            expected,
+            assignTokenHandlers: (rewriter) => {
+                rewriter.on('doctype', (token) => rewriter.emitDoctype(token));
+            },
+        })(),
+    );
+
+    it.each([
         '<div><script>a<b&&c</script>&lt;img src=x onerror=alert(1)&gt;</div>',
         '<style></style>&lt;img src=x onerror=alert(1)&gt;',
         '<p>&lt;img src=x onerror=alert(1)&gt;<script src="/app.js"></script></p>',
