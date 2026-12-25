@@ -1,6 +1,6 @@
 import { describe, assert } from 'vitest';
 import { Writable } from 'node:stream';
-import { type TreeAdapter, type Token, defaultTreeAdapter } from 'parse5';
+import { type TreeAdapter, type TreeAdapterTypeMap, type Token, defaultTreeAdapter } from 'parse5';
 import { adapter as htmlparser2Adapter } from 'parse5-htmlparser2-tree-adapter';
 
 // Ensure the default tree adapter matches the expected type.
@@ -91,6 +91,31 @@ export function generateTestsForEachTreeAdapter(name: string, ctor: (adapter: Tr
             });
         }
     });
+}
+
+/**
+ * Wraps `adapter` so that it counts the elements it creates and the attributes they get, and separately the code units
+ * of those attributes' names and values.
+ */
+export function countingAdapter<T extends TreeAdapterTypeMap>(
+    adapter: TreeAdapter<T>,
+): { treeAdapter: TreeAdapter<T>; count: () => number; text: () => number } {
+    let count = 0;
+    let text = 0;
+    const treeAdapter: TreeAdapter<T> = {
+        ...adapter,
+        createElement(tagName, namespaceURI, attrs) {
+            count += 1 + attrs.length;
+
+            for (const { name, value } of attrs) {
+                text += name.length + value.length;
+            }
+
+            return adapter.createElement(tagName, namespaceURI, attrs);
+        },
+    };
+
+    return { treeAdapter, count: () => count, text: () => text };
 }
 
 export function getStringDiffMsg(actual: string, expected: string): string {

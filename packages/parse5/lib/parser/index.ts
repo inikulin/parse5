@@ -61,6 +61,15 @@ const EMPTY_ATTRS: readonly Attribute[] = [];
 const AA_OUTER_LOOP_ITER = 8;
 const AA_INNER_LOOP_ITER = 3;
 
+/** Copies of formatting elements and their attributes that the parser allows at the start. */
+const FORMATTING_COPY_BUDGET_START = 10_000;
+/** Copies of formatting elements and their attributes that the parser allows per code unit read. */
+const FORMATTING_COPY_BUDGET_PER_INPUT_CODE_UNIT = 1 / 2;
+/** Code units of attribute names and values that copies may take at the start. */
+const FORMATTING_COPY_TEXT_BUDGET_START = 2 ** 21;
+/** Code units of attribute names and values that copies may take per code unit read. */
+const FORMATTING_COPY_TEXT_BUDGET_PER_INPUT_CODE_UNIT = 8;
+
 //Insertion modes
 export enum InsertionMode {
     INITIAL = 0,
@@ -285,6 +294,22 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     skipNextNewLine = false;
     /** @internal */
     fosterParentingEnabled = false;
+    /**
+     * Copies of formatting elements and their attributes that reconstruction and the adoption agency may still make,
+     * before the allowance per code unit read that `_spendFormattingCopyBudget` adds. Without this limit, crafted
+     * markup makes the tree grow with the square of the input.
+     *
+     * @internal
+     */
+    formattingCopyBudget = FORMATTING_COPY_BUDGET_START;
+    /**
+     * Code units of attribute names and values that copies may still take, before the 8 per code unit read that
+     * `_spendFormattingCopyBudget` adds. Without this limit, one long attribute makes the output grow with the square
+     * of the input.
+     *
+     * @internal
+     */
+    formattingCopyTextBudget = FORMATTING_COPY_TEXT_BUDGET_START;
 
     //Errors
 
@@ -772,7 +797,44 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
 
     //Active formatting elements reconstruction
 
-    /** @protected */
+    /**
+     * Charges one copy of a formatting element and its attributes to `formattingCopyBudget`, and the length of their
+     * names and values to `formattingCopyTextBudget`; every code unit read refills both. Reconstruction and the
+     * adoption agency copy formatting elements; without a limit, crafted markup makes them copy with the square of the
+     * input. Returns false, and empties both budgets, if the copy does not fit: the caller then skips it, which differs
+     * from the HTML Standard and from browsers.
+     *
+     * @internal
+     */
+    _spendFormattingCopyBudget(token: TagToken): boolean {
+        const { offset } = this.tokenizer.preprocessor;
+        const copies = FORMATTING_COPY_BUDGET_PER_INPUT_CODE_UNIT * offset;
+        const read = FORMATTING_COPY_TEXT_BUDGET_PER_INPUT_CODE_UNIT * offset;
+
+        this.formattingCopyBudget -= 1 + token.attrs.length;
+
+        // Only a copy that fits the first budget reads its attributes, so this loop stays within that budget.
+        if (this.formattingCopyBudget + copies >= 0) {
+            for (const { name, value } of token.attrs) {
+                this.formattingCopyTextBudget -= name.length + value.length;
+            }
+
+            if (this.formattingCopyTextBudget + read >= 0) {
+                return true;
+            }
+        }
+
+        this.formattingCopyBudget = -copies;
+        this.formattingCopyTextBudget = -read;
+        return false;
+    }
+
+    /**
+     * Reopens the formatting elements that were closed while their entries stayed in the list, if all of them fit in
+     * both copy budgets. Entries looked at are charged even if they don't, so the search stays linear in the input.
+     *
+     * @protected
+     */
     _reconstructActiveFormattingElements(): void {
         let oldest: Entry<T> | null = null;
 
@@ -781,6 +843,10 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
             entry !== null && entry.type === EntryType.Element && !this.openElements.contains(entry.element);
             entry = entry.older
         ) {
+            if (!this._spendFormattingCopyBudget(entry.token)) {
+                return;
+            }
+
             oldest = entry;
         }
 
@@ -1591,11 +1657,10 @@ function aaInnerLoop<T extends TreeAdapterTypeMap>(
         nextIdx = p.openElements.slotBelow(idx);
 
         const elementEntry = p.activeFormattingElements.getElementEntry(element);
-        const counterOverflow = elementEntry && i >= AA_INNER_LOOP_ITER;
-        const shouldRemoveFromOpenElements = !elementEntry || counterOverflow;
 
-        if (shouldRemoveFromOpenElements) {
-            if (counterOverflow) {
+        // Past the copy limit, the element is closed as if the inner loop had run out.
+        if (!elementEntry || i >= AA_INNER_LOOP_ITER || !p._spendFormattingCopyBudget(elementEntry.token)) {
+            if (elementEntry) {
                 p.activeFormattingElements.removeEntry(elementEntry);
             }
 
@@ -1716,6 +1781,15 @@ function callAdoptionAgency<T extends TreeAdapterTypeMap>(p: Parser<T>, token: T
 
         p.treeAdapter.detachNode(lastElement);
         if (commonAncestor) aaInsertLastNodeInCommonAncestor(p, commonAncestor, lastElement);
+
+        if (!p._spendFormattingCopyBudget(formattingElementEntry.token)) {
+            // Past the copy limit, the formatting element is closed instead of copied into the furthest block.
+            p.activeFormattingElements.bookmark = null;
+            p.activeFormattingElements.removeEntry(formattingElementEntry);
+            p.openElements.remove(formattingElementEntry.element);
+            break;
+        }
+
         aaReplaceFormattingElement(p, furthestBlock, formattingElementEntry);
     }
 }

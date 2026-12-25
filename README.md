@@ -24,6 +24,12 @@ as <a href="https://github.com/tmpvar/jsdom">jsdom</a>, <a href="https://angular
 <a href="https://github.com/rehypejs/rehype">rehype</a> and many more.
 </p>
 
+<p align="center">
+<sub>When repairing formatting, parse5 limits how many elements and attributes it copies and the total length of the
+attribute text it copies. Parsing continues at the limit. The tree can then differ from a browser’s tree, including how
+later markup is parsed.</sub>
+</p>
+
 ---
 
 <p align="center">
