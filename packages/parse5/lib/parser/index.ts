@@ -1,5 +1,6 @@
 /* oxlint-disable typescript/switch-exhaustiveness-check -- The parser handles selected tags and tokens in some switches. */
 import { Tokenizer, TokenizerMode, type TokenHandler } from '../tokenizer/index.js';
+import { getContentState } from '../tokenizer/content-state.js';
 import { OpenElementStack, type StackHandler } from './open-element-stack.js';
 import { FormattingElementList, EntryType, type ElementEntry, type Entry } from './formatting-element-list.js';
 import { defaultTreeAdapter, type DefaultTreeAdapterMap } from '../tree-adapters/default.js';
@@ -391,36 +392,10 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
             return;
         }
 
-        switch (this.fragmentContextID) {
-            case $.TITLE:
-            case $.TEXTAREA: {
-                this.tokenizer.state = TokenizerMode.RCDATA;
-                break;
-            }
-            case $.STYLE:
-            case $.XMP:
-            case $.IFRAME:
-            case $.NOEMBED:
-            case $.NOFRAMES: {
-                this.tokenizer.state = TokenizerMode.RAWTEXT;
-                break;
-            }
-            case $.NOSCRIPT: {
-                if (this.options.scriptingEnabled) {
-                    this.tokenizer.state = TokenizerMode.RAWTEXT;
-                }
-                break;
-            }
-            case $.SCRIPT: {
-                this.tokenizer.state = TokenizerMode.SCRIPT_DATA;
-                break;
-            }
-            case $.PLAINTEXT: {
-                this.tokenizer.state = TokenizerMode.PLAINTEXT;
-                break;
-            }
-            default:
-            // Do nothing
+        const state = getContentState(this.fragmentContextID, this.options.scriptingEnabled);
+
+        if (state !== undefined) {
+            this.tokenizer.state = state;
         }
     }
 

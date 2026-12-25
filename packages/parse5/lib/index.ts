@@ -36,6 +36,8 @@ export * as html from './common/html.js';
 export * as Token from './common/token.js';
 /** @internal */
 export { Tokenizer, type TokenizerOptions, TokenizerMode, type TokenHandler } from './tokenizer/index.js';
+/** @internal */
+export { getContentState } from './tokenizer/content-state.js';
 
 // Shorthands
 
