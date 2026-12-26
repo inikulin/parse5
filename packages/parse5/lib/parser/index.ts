@@ -580,7 +580,9 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
             this.pendingText.chars += token.chars;
             if (this.pendingText.location && token.location) {
                 const { endLine, endCol, endOffset } = token.location;
-                Object.assign(this.pendingText.location, { endLine, endCol, endOffset });
+                this.pendingText.location.endLine = endLine;
+                this.pendingText.location.endCol = endCol;
+                this.pendingText.location.endOffset = endOffset;
             }
         } else {
             this.pendingText = {
