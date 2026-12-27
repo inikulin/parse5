@@ -63,6 +63,10 @@ import { escapeText, escapeAttribute } from 'entities/escape';
 export class RewritingStream extends SAXParser {
     /** Whether text is currently tokenized without decoding character references. */
     private inRawText = false;
+    /** Whether `stop()` was called. The rest of the input is then passed through unchanged. */
+    private passThrough = false;
+    /** The offset in the input up to which tokens were handled. */
+    private handledOffset = 0;
 
     /** Note: `sourceCodeLocationInfo` is always enabled. */
     constructor() {
@@ -72,8 +76,22 @@ export class RewritingStream extends SAXParser {
     override _transformChunk(chunk: string): string {
         // NOTE: ignore upstream return values as we want to push to
         // the `Writable` part of the `Transform` stream ourselves.
+        const wasStopped = this.passThrough;
         super._transformChunk(chunk);
+
+        if (this.passThrough) {
+            // The tokenizer still holds the input after the last token. It did not get `chunk` if it was stopped before.
+            const { droppedBufferSize, html } = this.tokenizer.preprocessor;
+            this.emitRaw(html.slice(this.handledOffset - droppedBufferSize) + (wasStopped ? chunk : ''));
+            this.handledOffset = droppedBufferSize + html.length;
+        }
+
         return '';
+    }
+
+    override stop(): void {
+        super.stop();
+        this.passThrough = true;
     }
 
     private _getRawHtml(location: Token.Location): string {
@@ -94,6 +112,8 @@ export class RewritingStream extends SAXParser {
                 state === TokenizerMode.SCRIPT_DATA ||
                 state === TokenizerMode.PLAINTEXT;
         }
+
+        this.handledOffset = token.sourceCodeLocation!.endOffset;
 
         if (!super.emitIfListenerExists(eventName, token)) {
             this.emitRaw(this._getRawHtml(token.sourceCodeLocation!));

@@ -451,3 +451,36 @@ it('excludes a discarded EOF tag from raw text after a flush', async () => {
     await finished(rewriter);
     assert.equal(raw, text);
 });
+
+it.each([1, 7, 1000])(
+    'passes the rest of the input through after `stop()` in a listener (chunk size %i)',
+    async (size) => {
+        const src = '<!DOCTYPE html><p>one</p><!-- c --><p class=a>two &amp; three</p><unfinished';
+        const rewriter = new RewritingStream();
+        const writable = new WritableStreamStub();
+        rewriter.pipe(writable);
+        let startTags = 0;
+        rewriter.on('startTag', () => {
+            startTags++;
+            rewriter.stop();
+            rewriter.emitRaw('<div>');
+        });
+        for (let i = 0; i < src.length; i += size) rewriter.write(src.slice(i, i + size));
+        rewriter.end();
+        await finished(writable);
+        assert.equal(startTags, 1);
+        assert.equal(writable.writtenData, src.replace('<p>', '<div>'));
+    },
+);
+
+it('passes the rest of the input through after `stop()` between writes', async () => {
+    const rewriter = new RewritingStream();
+    const writable = new WritableStreamStub();
+    rewriter.pipe(writable);
+    rewriter.write('<p>one</p><p cla');
+    rewriter.stop();
+    rewriter.write('ss=a>two</p>');
+    rewriter.end('<p>three</p>');
+    await finished(writable);
+    assert.equal(writable.writtenData, '<p>one</p><p class=a>two</p><p>three</p>');
+});
