@@ -1,10 +1,11 @@
 /* oxlint-disable typescript/no-unsafe-argument, typescript/no-unsafe-assignment, typescript/no-unsafe-call, typescript/no-unsafe-member-access -- The benchmark compares implementations through dynamic JavaScript adapters. */
 import { readFileSync, createReadStream, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { finished } from 'node:stream/promises';
 import { Bench } from 'tinybench';
 import { loadTreeConstructionTestData } from 'parse5-test-utils/dist/generate-parsing-tests.js';
 import { loadSAXParserTestData } from 'parse5-test-utils/dist/load-sax-parser-test-data.js';
-import { treeAdapters, WritableStreamStub, finished } from 'parse5-test-utils/dist/common.js';
+import { treeAdapters, WritableStreamStub } from 'parse5-test-utils/dist/common.js';
 import * as workingCopy from '../../packages/parse5/dist/index.js';
 import { ParserStream as WorkingCopyParserStream } from '../../packages/parse5-parser-stream/dist/index.js';
 import * as upstreamParser from 'parse5';
