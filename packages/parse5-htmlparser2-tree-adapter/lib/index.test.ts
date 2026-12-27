@@ -13,3 +13,13 @@ it.each([
 
     assert.equal(serialize(document, { treeAdapter: adapter }), expected);
 });
+
+it('keeps a processing instruction when setting the doctype', () => {
+    const instruction = new ProcessingInstruction('?xml', '?xml version="1.0"?');
+    const document = new Document([instruction]);
+
+    adapter.setDocumentType(document, 'html', '', '');
+
+    assert.strictEqual(instruction.data, '?xml version="1.0"?');
+    assert.ok(adapter.isDocumentTypeNode(document.childNodes[1]));
+});
