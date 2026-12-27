@@ -1,9 +1,9 @@
 import { it, assert, describe } from 'vitest';
 import * as fs from 'node:fs';
+import { finished } from 'node:stream/promises';
 import { SAXParser, type SAXParserOptions } from '../lib/index.js';
 import { loadSAXParserTestData } from 'parse5-test-utils/utils/load-sax-parser-test-data.js';
 import {
-    finished,
     getStringDiffMsg,
     writeChunkedToStream,
     removeNewLines,

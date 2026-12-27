@@ -1,8 +1,9 @@
 import { assert, expect, it } from 'vitest';
 import { once } from 'node:events';
+import { finished } from 'node:stream/promises';
 import { serialize, type TreeAdapterTypeMap } from 'parse5';
 import { ParserStream } from '../lib/index.js';
-import { finished, generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
+import { generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
 
 generateTestsForEachTreeAdapter('pending text', (treeAdapter) => {
     function createStream(runs: string[]): ParserStream<TreeAdapterTypeMap> {
