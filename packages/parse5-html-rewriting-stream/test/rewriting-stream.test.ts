@@ -277,9 +277,9 @@ describe('RewritingStream', () => {
               </html>42
             `,
             assignTokenHandlers: (rewriter) => {
-                const rewriteRaw = (_: unknown, raw: string): void => {
+                function rewriteRaw(_: unknown, raw: string): void {
                     rewriter.emitRaw(`${raw}42`);
-                };
+                }
 
                 rewriter
                     .on('doctype', rewriteRaw)

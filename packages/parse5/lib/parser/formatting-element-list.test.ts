@@ -122,8 +122,9 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
         const tokens = [attrs1, attrs1, attrs2, [attrs1[1], attrs1[0]], attrs1, attrs1].map((attrs) =>
             createToken($.DIV, attrs),
         );
-        const push = (i: number): void =>
+        function push(i: number): void {
             list.pushElement(treeAdapter.createElement($.DIV, NS.HTML, tokens[i].attrs), tokens[i]);
+        }
 
         push(0);
         push(1);
@@ -150,7 +151,9 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
     it('Noah Ark condition and tag name lookup keep each marker apart', () => {
         const list = new FormattingElementList();
         const tokens = Array.from({ length: 12 }, () => createToken($.B));
-        const push = (i: number): void => list.pushElement(treeAdapter.createElement($.B, NS.HTML, []), tokens[i]);
+        function push(i: number): void {
+            list.pushElement(treeAdapter.createElement($.B, NS.HTML, []), tokens[i]);
+        }
 
         for (let i = 0; i < 4; i++) push(i);
         list.insertMarker();
@@ -181,8 +184,9 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
     it('Noah Ark condition and tag name lookup count the adoption agency replacement as the newest entry', () => {
         const list = new FormattingElementList();
         const tokens = [$.B, $.B, $.B, $.I, $.U, $.B, $.B, $.B, $.B].map((tagName) => createToken(tagName));
-        const push = (i: number): void =>
+        function push(i: number): void {
             list.pushElement(treeAdapter.createElement(tokens[i].tagName, NS.HTML, []), tokens[i]);
+        }
 
         for (let i = 0; i < 5; i++) push(i);
         const formattingElementEntry = entriesOf(list)[2] as ElementEntry<TreeAdapterTypeMap>;
@@ -340,7 +344,9 @@ generateTestsForEachTreeAdapter('FormattingElementList', (treeAdapter) => {
 });
 
 const n = 512;
-const seq = (length: number, tag: (i: number) => string): string => Array.from({ length }, (_, i) => tag(i)).join('');
+function seq(length: number, tag: (i: number) => string): string {
+    return Array.from({ length }, (_, i) => tag(i)).join('');
+}
 
 it.each([
     ['distinct attributes', seq(n, (i) => `<b a=${i}>`)],
