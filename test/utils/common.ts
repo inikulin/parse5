@@ -125,5 +125,3 @@ export function getSubstringByLineCol(lines: string[], loc: Token.Location): str
 
     return lines.join('\n');
 }
-
-export { finished } from 'node:stream/promises';
