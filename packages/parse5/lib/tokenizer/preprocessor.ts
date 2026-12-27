@@ -233,10 +233,7 @@ export class Preprocessor {
         //range (ASCII alphanumeric, whitespaces, big chunk of BMP)
         //before going into detailed performance cost validation.
         const isCommonValidRange =
-            this.handler.onParseError === null ||
-            cp === $.LINE_FEED ||
-            cp === $.CARRIAGE_RETURN ||
-            (cp > 0x9f && cp < 0xfd_d0);
+            this.handler.onParseError === null || cp === $.LINE_FEED || (cp > 0x9f && cp < 0xfd_d0);
 
         if (!isCommonValidRange) {
             this._checkForProblematicCharacters(cp);

@@ -15,13 +15,13 @@ import type { Element, TextNode } from '../tree-adapters/default.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { treeAdapters } from 'parse5-test-utils/utils/common.js';
 
-const bodyText = (input: string): string => {
+function bodyText(input: string): string {
     const document = parse(input);
     const htmlEl = document.childNodes[0] as Element;
     const body = htmlEl.childNodes[1] as Element;
     const text = body.childNodes[0] as TextNode;
     return text.value;
-};
+}
 
 generateParsingTests(
     'parser',

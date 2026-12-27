@@ -23,7 +23,9 @@ function countOpenStackReads(html: string): number {
 
 const n = 1024;
 // 4n elements, followed by n tokens that each search the stack for a target that is not open or is behind a boundary.
-const deep = (tagName: string): string => `<${tagName}>`.repeat(4 * n);
+function deep(tagName: string): string {
+    return `<${tagName}>`.repeat(4 * n);
+}
 
 it.each([
     ['paragraph', deep('span') + '<div>'.repeat(n)],

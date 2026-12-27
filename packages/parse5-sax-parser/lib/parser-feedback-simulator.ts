@@ -142,7 +142,7 @@ export class ParserFeedbackSimulator implements TokenHandler {
     onStartTag(token: Token.TagToken): void {
         this.skipNextNewLine = false;
         let tn = token.tagID;
-        const frames = this.namespaceStack.length;
+        let frames = this.namespaceStack.length;
         const ns = this.namespaceStack[frames - 1];
 
         switch (tn) {
@@ -181,33 +181,33 @@ export class ParserFeedbackSimulator implements TokenHandler {
             // Do nothing
         }
 
+        if (this.inForeignContent && foreignContent.causesExit(token)) {
+            // Tree construction pops SVG/MathML elements until it reaches HTML content, then handles the tag as HTML.
+            while (this.inForeignContent) this._leaveCurrentNamespace();
+            frames = this.namespaceStack.length;
+        }
+
         if (this.inForeignContent) {
-            if (foreignContent.causesExit(token)) {
-                // Tree construction pops foreign elements up to an HTML element or integration point.
-                while (this.inForeignContent) this._leaveCurrentNamespace();
-                this.directFrames = 0;
-            } else {
-                const { tagName } = token;
-                const currentNs = this.namespaceStack[this.namespaceStack.length - 1];
+            const { tagName } = token;
+            const currentNs = this.namespaceStack[this.namespaceStack.length - 1];
 
-                if (currentNs === html.NS.MATHML) {
-                    foreignContent.adjustTokenMathMLAttrs(token);
-                } else if (currentNs === html.NS.SVG) {
-                    foreignContent.adjustTokenSVGTagName(token);
-                    foreignContent.adjustTokenSVGAttrs(token);
-                }
+            if (currentNs === html.NS.MATHML) {
+                foreignContent.adjustTokenMathMLAttrs(token);
+            } else if (currentNs === html.NS.SVG) {
+                foreignContent.adjustTokenSVGTagName(token);
+                foreignContent.adjustTokenSVGAttrs(token);
+            }
 
-                foreignContent.adjustTokenXMLAttrs(token);
+            foreignContent.adjustTokenXMLAttrs(token);
 
-                tn = token.tagID;
+            tn = token.tagID;
 
-                // Unless the switch above opened a frame for it, the element is an integration point or a new current node.
-                if (!token.selfClosing && this.namespaceStack.length === frames) {
-                    if (foreignContent.isIntegrationPoint(tn, currentNs, token.attrs)) {
-                        this._enterNamespace(html.NS.HTML, tagName);
-                    } else {
-                        this.directFrames = 0;
-                    }
+            // Unless the switch above opened a frame for it, the element is an integration point or a new current node.
+            if (!token.selfClosing && this.namespaceStack.length === frames) {
+                if (foreignContent.isIntegrationPoint(tn, currentNs, token.attrs)) {
+                    this._enterNamespace(html.NS.HTML, tagName);
+                } else {
+                    this.directFrames = 0;
                 }
             }
         } else {

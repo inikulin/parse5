@@ -1,7 +1,8 @@
 import { assert, describe, it } from 'vitest';
+import { finished } from 'node:stream/promises';
 import { parse, serialize, type DefaultTreeAdapterMap } from 'parse5';
 import { ParserStream } from '../lib/index.js';
-import { finished, generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
+import { generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
 
 generateTestsForEachTreeAdapter('flushCharacters', (treeAdapter) => {
     it('exposes trailing text without ending the stream', async () => {
