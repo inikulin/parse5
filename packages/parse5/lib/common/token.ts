@@ -28,7 +28,13 @@ export interface Location {
 }
 
 export interface LocationWithAttributes extends Location {
-    /** Start tag attributes' location info. */
+    /**
+     * Start tag attributes' location info, keyed by each attribute's name as written in the source (not its
+     * adjusted SVG/MathML name), prefix included (`xml:lang`, not `lang`), with ASCII A–Z lowercased and
+     * U+0000 replaced by U+FFFD. To find a parsed attribute, join `prefix:name` when the prefix is non-empty,
+     * then ASCII-lowercase it: `viewBox` is stored as `viewbox`. A repeated attribute has one entry, for its
+     * first occurrence.
+     */
     attrs?: Record<string, Location>;
 }
 
