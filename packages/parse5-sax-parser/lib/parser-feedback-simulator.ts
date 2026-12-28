@@ -1,11 +1,11 @@
 import {
     Tokenizer,
     type TokenizerOptions,
-    TokenizerMode,
     type TokenHandler,
     Token,
     foreignContent,
     html,
+    getContentState,
 } from 'parse5';
 
 const $ = html.TAG_ID;
@@ -109,35 +109,6 @@ export class ParserFeedbackSimulator implements TokenHandler {
     }
 
     //Token handlers
-    private _ensureTokenizerMode(tn: html.TAG_ID): void {
-        switch (tn) {
-            case $.TEXTAREA:
-            case $.TITLE: {
-                this.tokenizer.state = TokenizerMode.RCDATA;
-                break;
-            }
-            case $.PLAINTEXT: {
-                this.tokenizer.state = TokenizerMode.PLAINTEXT;
-                break;
-            }
-            case $.SCRIPT: {
-                this.tokenizer.state = TokenizerMode.SCRIPT_DATA;
-                break;
-            }
-            case $.STYLE:
-            case $.IFRAME:
-            case $.XMP:
-            case $.NOEMBED:
-            case $.NOFRAMES:
-            case $.NOSCRIPT: {
-                this.tokenizer.state = TokenizerMode.RAWTEXT;
-                break;
-            }
-            default:
-            // Do nothing
-        }
-    }
-
     /** @internal */
     onStartTag(token: Token.TagToken): void {
         this.skipNextNewLine = false;
@@ -234,7 +205,12 @@ export class ParserFeedbackSimulator implements TokenHandler {
                 // Do nothing
             }
 
-            this._ensureTokenizerMode(tn);
+            // The SAX parser has no scripting option and reads noscript as with scripting enabled.
+            const state = getContentState(tn, true);
+
+            if (state !== undefined) {
+                this.tokenizer.state = state;
+            }
         }
 
         // Tree construction pops a self-closing foreign element at once, so a frame it opened ends with the tag.
