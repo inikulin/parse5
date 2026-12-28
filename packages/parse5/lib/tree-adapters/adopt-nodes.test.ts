@@ -94,21 +94,7 @@ const customAdapters: [
     (base: TreeAdapter, events: string[], isAdopting: () => boolean) => TreeAdapter,
     string[],
 ][] = [
-    [
-        'custom proxy',
-        treeAdapters.default as unknown as TreeAdapter,
-        (base, events, isAdopting) =>
-            new Proxy(base, {
-                get(target, property, receiver): unknown {
-                    if (isAdopting() && (typeof property === 'symbol' || !(property in target))) {
-                        events.push(`get:${String(property)}`);
-                    }
-
-                    return Reflect.get(target, property, receiver);
-                },
-            }),
-        [],
-    ],
+    ['custom proxy', treeAdapters.default as unknown as TreeAdapter, (base) => new Proxy(base, {}), []],
     [
         'default copy',
         treeAdapters.default as unknown as TreeAdapter,

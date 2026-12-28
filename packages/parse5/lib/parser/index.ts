@@ -57,7 +57,7 @@ const HIDDEN_INPUT_TYPE = 'hidden';
 // For the integration-point check of elements whose attributes do not matter; never attached to a node.
 const EMPTY_ATTRS: readonly Attribute[] = [];
 
-const BUNDLED_TREE_ADAPTERS = Symbol.for('parse5.bundledTreeAdapters');
+const BUNDLED_TREE_ADAPTER = Symbol.for('parse5.bundledTreeAdapter');
 
 //Adoption agency loops iteration count
 const AA_OUTER_LOOP_ITER = 8;
@@ -629,21 +629,17 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     /** @protected */
     _adoptNodes(donor: T['parentNode'], recipient: T['parentNode']): void {
         // Custom and copied adapters move children forward; only the unmodified bundled adapters detach from the end.
-        if ((this.treeAdapter as unknown) !== defaultTreeAdapter) {
-            const bundled = (globalThis as Record<symbol, unknown>)[BUNDLED_TREE_ADAPTERS];
-
-            if (!(bundled instanceof WeakSet && bundled.has(this.treeAdapter))) {
-                for (
-                    let child = this.treeAdapter.getFirstChild(donor);
-                    child;
-                    child = this.treeAdapter.getFirstChild(donor)
-                ) {
-                    this.treeAdapter.detachNode(child);
-                    this.treeAdapter.appendChild(recipient, child);
-                }
-
-                return;
+        if ((this.treeAdapter as unknown as Record<symbol, unknown>)[BUNDLED_TREE_ADAPTER] !== this.treeAdapter) {
+            for (
+                let child = this.treeAdapter.getFirstChild(donor);
+                child;
+                child = this.treeAdapter.getFirstChild(donor)
+            ) {
+                this.treeAdapter.detachNode(child);
+                this.treeAdapter.appendChild(recipient, child);
             }
+
+            return;
         }
 
         // Detaching from the end keeps an array-backed child list from shifting once per child.

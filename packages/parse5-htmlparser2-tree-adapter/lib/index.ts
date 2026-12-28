@@ -301,12 +301,5 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 };
 
-const BUNDLED_TREE_ADAPTERS = Symbol.for('parse5.bundledTreeAdapters');
-const existingAdapters = (globalThis as Record<symbol, unknown>)[BUNDLED_TREE_ADAPTERS];
-
-if (existingAdapters instanceof WeakSet) {
-    existingAdapters.add(adapter);
-} else if (Object.isExtensible(globalThis)) {
-    // Register by identity so parse5's reverse-detach path applies only to this unmodified adapter.
-    Object.defineProperty(globalThis, BUNDLED_TREE_ADAPTERS, { value: new WeakSet<object>([adapter]) });
-}
+// Lets parse5 recognize this adapter. The value is the adapter itself, so derived adapters and proxies don't match.
+Object.defineProperty(adapter, Symbol.for('parse5.bundledTreeAdapter'), { value: adapter });
