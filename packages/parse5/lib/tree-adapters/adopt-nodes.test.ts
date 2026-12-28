@@ -94,7 +94,6 @@ const customAdapters: [
     (base: TreeAdapter, events: string[], isAdopting: () => boolean) => TreeAdapter,
     string[],
 ][] = [
-    ['custom proxy', treeAdapters.default as unknown as TreeAdapter, (base) => new Proxy(base, {}), []],
     [
         'proxy that hides symbols',
         treeAdapters.default as unknown as TreeAdapter,

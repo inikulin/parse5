@@ -363,9 +363,5 @@ export const defaultTreeAdapter: TreeAdapter<DefaultTreeAdapterMap> = {
     },
 };
 
-// Lets any copy of parse5 recognize this adapter. The value is the adapter itself, so derived adapters and proxies don't match.
-Object.defineProperty(defaultTreeAdapter, Symbol.for('parse5.bundledTreeAdapter'), {
-    value: defaultTreeAdapter,
-    // Without this, a proxy that hides or wraps the property throws.
-    configurable: true,
-});
+// Lets any copy of parse5 recognize this adapter. Not enumerable, so that a copy with its own methods doesn't get the tag.
+Object.defineProperty(defaultTreeAdapter, Symbol.for('parse5.bundledTreeAdapter'), { value: true, configurable: true });
