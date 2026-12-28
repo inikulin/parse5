@@ -63,6 +63,9 @@ import { escapeText, escapeAttribute } from 'entities/escape';
 export class RewritingStream extends SAXParser {
     /** Whether text is currently tokenized without decoding character references. */
     private inRawText = false;
+    private stopCalled = false;
+    /** The offset in the input up to which tokens were emitted. */
+    private emittedOffset = 0;
 
     /** Note: `sourceCodeLocationInfo` is always enabled. */
     constructor() {
@@ -70,10 +73,27 @@ export class RewritingStream extends SAXParser {
     }
 
     override _transformChunk(chunk: string): string {
+        const { stopCalled } = this;
+
         // NOTE: ignore upstream return values as we want to push to
         // the `Writable` part of the `Transform` stream ourselves.
         super._transformChunk(chunk);
+
+        if (this.stopCalled) {
+            const { droppedBufferSize, html } = this.tokenizer.preprocessor;
+
+            // A chunk that arrives after `stop()` never reaches the tokenizer.
+            this.emitRaw(html.slice(this.emittedOffset - droppedBufferSize) + (stopCalled ? chunk : ''));
+            this.emittedOffset = droppedBufferSize + html.length;
+        }
+
         return '';
+    }
+
+    /** Stops parsing. The rest of the input is written to the output unchanged. */
+    public override stop(): void {
+        super.stop();
+        this.stopCalled = true;
     }
 
     private _getRawHtml(location: Token.Location): string {
@@ -86,6 +106,8 @@ export class RewritingStream extends SAXParser {
 
     // Events
     protected override emitIfListenerExists(eventName: string, token: SaxToken): boolean {
+        const location = token.sourceCodeLocation!;
+
         if (eventName === 'startTag') {
             // The tokenizer has already been switched to the state for this element's content.
             const { state } = this.tokenizer;
@@ -96,8 +118,10 @@ export class RewritingStream extends SAXParser {
         }
 
         if (!super.emitIfListenerExists(eventName, token)) {
-            this.emitRaw(this._getRawHtml(token.sourceCodeLocation!));
+            this.emitRaw(this._getRawHtml(location));
         }
+
+        this.emittedOffset = location.endOffset;
 
         if (eventName === 'endTag') {
             this.inRawText = false;

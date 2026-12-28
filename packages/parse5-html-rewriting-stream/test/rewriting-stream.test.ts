@@ -447,3 +447,38 @@ it('excludes a discarded EOF tag from raw text after a flush', async () => {
     await finished(rewriter);
     assert.equal(raw, text);
 });
+
+it.each([
+    ['one chunk', ['<!DOCTYPE html><p>a</p><br><p>b&amp;']],
+    ['several chunks', ['<!DOCTYPE html><p>a</', 'p><b', 'r><p>b', '&amp;']],
+])('writes the rest of the input unchanged after `stop()`: %s', async (_label, chunks) => {
+    const rewriter = new RewritingStream();
+    const tagNames: string[] = [];
+    let output = '';
+    rewriter.on('data', (chunk) => {
+        output += chunk;
+    });
+    rewriter.on('startTag', (token) => {
+        tagNames.push(token.tagName);
+        if (token.tagName === 'br') rewriter.stop();
+        rewriter.emitStartTag({ ...token, tagName: `x-${token.tagName}` });
+    });
+    for (const chunk of chunks) rewriter.write(chunk);
+    rewriter.end();
+    await finished(rewriter);
+    assert.deepEqual(tagNames, ['p', 'br']);
+    assert.equal(output, '<!DOCTYPE html><x-p>a</p><x-br><p>b&amp;');
+});
+
+it('writes text and tags that are still buffered when `stop()` is called between writes', async () => {
+    const rewriter = new RewritingStream();
+    let output = '';
+    rewriter.on('data', (chunk) => {
+        output += chunk;
+    });
+    rewriter.write('<p>text<b cla');
+    rewriter.stop();
+    rewriter.end('ss="x">');
+    await finished(rewriter);
+    assert.equal(output, '<p>text<b class="x">');
+});
