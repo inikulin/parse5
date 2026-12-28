@@ -545,11 +545,6 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
         }
     }
 
-    popUntilElementPopped(element: T['element']): void {
-        const idx = this._indexOf(element);
-        this.shortenToLength(Math.max(idx, 0));
-    }
-
     popUntilNumberedHeaderPopped(): void {
         this.shortenToLength(Math.max(this.indexOfTopmostOf(NUMBERED_HEADERS), 0));
     }

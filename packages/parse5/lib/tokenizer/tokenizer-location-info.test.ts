@@ -235,9 +235,9 @@ it('Location Info (Tokenizer) - text before a tag that is dropped at EOF', () =>
 it('Location Info (Tokenizer) - comment and doctype that are ended by EOF', () => {
     for (const html of ['<!-- comment', '<!-- comment\n', '<!bogus comment', '<!DOCTYPE html', '<!DOCTYPE html\n']) {
         const locations: (Location | null)[] = [];
-        const onToken = ({ location }: { location: Location | null }): void => {
+        function onToken({ location }: { location: Location | null }): void {
             locations.push(location);
-        };
+        }
         const tokenizer = new Tokenizer(
             { sourceCodeLocationInfo: true },
             {

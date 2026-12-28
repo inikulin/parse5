@@ -6,7 +6,9 @@ import { defineConfig } from 'oxlint';
  * @param rules - The names of the rules.
  * @returns The rules, each turned off.
  */
-const off = (...rules: string[]): Record<string, 'off'> => Object.fromEntries(rules.map((rule) => [rule, 'off']));
+function off(...rules: string[]): Record<string, 'off'> {
+    return Object.fromEntries(rules.map((rule) => [rule, 'off']));
+}
 
 export default defineConfig({
     plugins: ['eslint', 'typescript', 'unicorn', 'oxc', 'import', 'jsdoc', 'node', 'promise', 'vitest'],
@@ -26,7 +28,9 @@ export default defineConfig({
         'no-undef': 'error',
         'no-useless-assignment': 'error',
         'one-var': ['error', 'never'],
-        'func-style': ['error', 'declaration', { allowArrowFunctions: true }],
+        'func-style': ['error', 'declaration', { allowTypeAnnotation: true }],
+        // In a module, a function declared in a block is scoped to that block.
+        'no-inner-declarations': ['error', 'functions', { blockScopedFunctions: 'allow' }],
         'prefer-arrow-callback': ['error', { allowNamedFunctions: true }],
         'prefer-destructuring': ['error', { object: true, array: false }],
         'capitalized-comments': [

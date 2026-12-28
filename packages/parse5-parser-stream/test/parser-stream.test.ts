@@ -1,8 +1,8 @@
 import { it, assert, describe } from 'vitest';
+import { finished } from 'node:stream/promises';
 import { ParserStream } from '../lib/index.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { parseChunked } from './utils/parse-chunked.js';
-import { finished } from 'parse5-test-utils/utils/common.js';
 import type { DefaultTreeAdapterTypes } from 'parse5';
 
 type Element = DefaultTreeAdapterTypes.Element;
@@ -34,6 +34,14 @@ describe('ParserStream', () => {
         await finished(parser);
 
         assert.ok(parser.document.childNodes.length > 0);
+    });
+
+    it('returns the stream from end(), like other writable streams', async () => {
+        const parser = new ParserStream();
+
+        assert.strictEqual(parser.end('<p>'), parser);
+
+        await finished(parser);
     });
 
     it('Should not accept binary input (GH-269)', () => {

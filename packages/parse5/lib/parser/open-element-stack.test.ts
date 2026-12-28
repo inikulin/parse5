@@ -180,27 +180,6 @@ generateTestsForEachTreeAdapter('open-element-stack', (treeAdapter) => {
         assert.strictEqual(stack.stackTop, 0);
     });
 
-    it('Pop elements until given element popped', () => {
-        const element1 = createElement('#element1');
-        const element2 = createElement('#element2');
-        const stack = new OpenElementStack(treeAdapter.createDocument(), treeAdapter, stackHandler);
-
-        stack.push(element2, $.UNKNOWN);
-        stack.push(element2, $.UNKNOWN);
-        stack.push(element2, $.UNKNOWN);
-        stack.push(element2, $.UNKNOWN);
-        stack.popUntilElementPopped(element1);
-        assert.ok(!stack.current);
-        assert.strictEqual(stack.stackTop, -1);
-
-        stack.push(element2, $.UNKNOWN);
-        stack.push(element1, $.UNKNOWN);
-        stack.push(element2, $.UNKNOWN);
-        stack.popUntilElementPopped(element1);
-        assert.strictEqual(stack.current, element2);
-        assert.strictEqual(stack.stackTop, 0);
-    });
-
     it('Pop elements until numbered header popped', () => {
         const element1 = createElement(TN.H3);
         const element2 = createElement(TN.DIV);
