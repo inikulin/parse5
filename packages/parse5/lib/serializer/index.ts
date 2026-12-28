@@ -239,5 +239,25 @@ function serializeDocumentTypeNode<T extends TreeAdapterTypeMap>(
     node: T['documentType'],
     { treeAdapter }: InternalOptions<T>,
 ): string {
-    return `<!DOCTYPE ${treeAdapter.getDocumentTypeNodeName(node)}>`;
+    const publicId = treeAdapter.getDocumentTypeNodePublicId(node);
+    const systemId = treeAdapter.getDocumentTypeNodeSystemId(node);
+    let html = `<!DOCTYPE ${treeAdapter.getDocumentTypeNodeName(node)}`;
+
+    if (publicId) {
+        html += ` PUBLIC ${enquoteDoctypeId(publicId)}`;
+    } else if (systemId) {
+        html += ' SYSTEM';
+    }
+
+    if (systemId) {
+        html += ` ${enquoteDoctypeId(systemId)}`;
+    }
+
+    return `${html}>`;
+}
+
+function enquoteDoctypeId(id: string): string {
+    const quote = id.includes('"') ? "'" : '"';
+
+    return quote + id + quote;
 }

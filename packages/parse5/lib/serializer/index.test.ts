@@ -57,6 +57,28 @@ describe('serializer', () => {
         assert.equal(serialize(svgBr), '<div></div>');
     });
 
+    it('serializes the public and system identifiers of a doctype', () => {
+        assert.equal(
+            serialize(
+                parse('<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">'),
+            ),
+            '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd"><html><head></head><body></body></html>',
+        );
+        assert.equal(
+            serialize(parse('<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN">')),
+            '<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN"><html><head></head><body></body></html>',
+        );
+        assert.equal(
+            serialize(parse('<!DOCTYPE html SYSTEM "http://www.w3.org/DTD/HTML4-strict.dtd">')),
+            '<!DOCTYPE html SYSTEM "http://www.w3.org/DTD/HTML4-strict.dtd"><html><head></head><body></body></html>',
+        );
+        // An identifier containing a double quote is written with single quotes.
+        assert.equal(
+            serialize(parse("<!DOCTYPE html PUBLIC 'a\"b' 'c'>")),
+            '<!DOCTYPE html PUBLIC \'a"b\' "c"><html><head></head><body></body></html>',
+        );
+    });
+
     it('serializes unknown node to empty string', () => {
         const unknown = {} as never;
         assert.strictEqual(serialize(unknown), '');
