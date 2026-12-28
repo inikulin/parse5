@@ -170,7 +170,21 @@ it('Location Info (Tokenizer)', () => {
             initialMode: TokenizerMode.DATA,
             lastStartTagName: '',
             // A character reference starts a character token of another type than the preceding one.
-            htmlChunks: ['\u0000', '&#65;', '\n', '&lt;b&gt;', '&#32;', 'a', '\u0000', '&not', '\t', '&amp;', ' ', '&NotEqualTilde;', '<d>'],
+            htmlChunks: [
+                '\u0000',
+                '&#65;',
+                '\n',
+                '&lt;b&gt;',
+                '&#32;',
+                'a',
+                '\u0000',
+                '&not',
+                '\t',
+                '&amp;',
+                ' ',
+                '&NotEqualTilde;',
+                '<d>',
+            ],
         },
     ];
 
