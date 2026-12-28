@@ -95,16 +95,6 @@ const customAdapters: [
     string[],
 ][] = [
     [
-        'proxy that hides symbols',
-        treeAdapters.default as unknown as TreeAdapter,
-        (base) =>
-            new Proxy(base, {
-                get: (target, property): unknown =>
-                    typeof property === 'symbol' ? undefined : Reflect.get(target, property),
-            }),
-        [],
-    ],
-    [
         'default copy',
         treeAdapters.default as unknown as TreeAdapter,
         (base, events, isAdopting) => ({
@@ -153,6 +143,21 @@ it.each(customAdapters)(
         expect(base.getChildNodes(fragment).map((child) => base.getTagName(child))).toEqual(['a', 'b']);
     },
 );
+
+it.each(adapters)('reads no symbol from an adapter (%s)', (_name, base) => {
+    const treeAdapter = new Proxy(base, {
+        get(target, property): unknown {
+            if (typeof property === 'symbol') throw new TypeError(`Unexpected read of ${String(property)}`);
+
+            return Reflect.get(target, property);
+        },
+    });
+    const parser = Parser.getFragmentParser(null, { treeAdapter });
+
+    parser.tokenizer.write('<a></a><b></b>', true);
+
+    expect(base.getChildNodes(parser.getFragment()).map((child) => base.getTagName(child))).toEqual(['a', 'b']);
+});
 
 it('moves a fragment without shifting for another copy of defaultTreeAdapter', async () => {
     vi.resetModules();

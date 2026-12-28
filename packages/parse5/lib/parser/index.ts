@@ -629,7 +629,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     /** @protected */
     _adoptNodes(donor: T['parentNode'], recipient: T['parentNode']): void {
         // Custom and copied adapters move children forward; only the bundled adapters detach from the end.
-        if (!(this.treeAdapter as unknown as Record<symbol, unknown>)[BUNDLED_TREE_ADAPTER]) {
+        if (!(BUNDLED_TREE_ADAPTER in this.treeAdapter)) {
             for (
                 let child = this.treeAdapter.getFirstChild(donor);
                 child;
