@@ -54,6 +54,10 @@ export function serializeDoctypeContent(name: string, publicId: string, systemId
     return str;
 }
 
+/** The name in a doctype declaration as htmlparser2 keeps it (`!DOCTYPE html`). */
+const DOCTYPE_NAME = /^!doctype[\t\n\f\r ]*([^\t\n\f\r ]*)/i;
+const ASCII_UPPER = /[A-Z]+/g;
+
 export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     // Re-exports from domhandler
     isCommentNode: isComment,
@@ -140,9 +144,7 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
 
     setDocumentType(document: Document, name: string, publicId: string, systemId: string): void {
         const data = serializeDoctypeContent(name, publicId, systemId);
-        let doctypeNode = document.children.find(
-            (node): node is ProcessingInstruction => isDirective(node) && node.name === '!doctype',
-        );
+        let doctypeNode = document.children.find((node) => adapter.isDocumentTypeNode(node));
 
         if (doctypeNode) {
             doctypeNode.data = data ?? null;
@@ -254,7 +256,11 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 
     getDocumentTypeNodeName(doctypeNode: ProcessingInstruction): string {
-        return doctypeNode['x-name'] ?? '';
+        // A doctype parsed by htmlparser2 has no `x-name`: read the name from its declaration.
+        return (
+            doctypeNode['x-name'] ??
+            (DOCTYPE_NAME.exec(doctypeNode.data)?.[1] ?? '').replace(ASCII_UPPER, (letters) => letters.toLowerCase())
+        );
     },
 
     getDocumentTypeNodePublicId(doctypeNode: ProcessingInstruction): string {

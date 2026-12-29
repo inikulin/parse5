@@ -1,11 +1,11 @@
 import {
     Tokenizer,
     type TokenizerOptions,
-    TokenizerMode,
     type TokenHandler,
     Token,
     foreignContent,
     html,
+    getContentState,
 } from 'parse5';
 
 const $ = html.TAG_ID;
@@ -109,40 +109,11 @@ export class ParserFeedbackSimulator implements TokenHandler {
     }
 
     //Token handlers
-    private _ensureTokenizerMode(tn: html.TAG_ID): void {
-        switch (tn) {
-            case $.TEXTAREA:
-            case $.TITLE: {
-                this.tokenizer.state = TokenizerMode.RCDATA;
-                break;
-            }
-            case $.PLAINTEXT: {
-                this.tokenizer.state = TokenizerMode.PLAINTEXT;
-                break;
-            }
-            case $.SCRIPT: {
-                this.tokenizer.state = TokenizerMode.SCRIPT_DATA;
-                break;
-            }
-            case $.STYLE:
-            case $.IFRAME:
-            case $.XMP:
-            case $.NOEMBED:
-            case $.NOFRAMES:
-            case $.NOSCRIPT: {
-                this.tokenizer.state = TokenizerMode.RAWTEXT;
-                break;
-            }
-            default:
-            // Do nothing
-        }
-    }
-
     /** @internal */
     onStartTag(token: Token.TagToken): void {
         this.skipNextNewLine = false;
         let tn = token.tagID;
-        const frames = this.namespaceStack.length;
+        let frames = this.namespaceStack.length;
         const ns = this.namespaceStack[frames - 1];
 
         switch (tn) {
@@ -181,33 +152,33 @@ export class ParserFeedbackSimulator implements TokenHandler {
             // Do nothing
         }
 
+        if (this.inForeignContent && foreignContent.causesExit(token)) {
+            // Tree construction pops SVG/MathML elements until it reaches HTML content, then handles the tag as HTML.
+            while (this.inForeignContent) this._leaveCurrentNamespace();
+            frames = this.namespaceStack.length;
+        }
+
         if (this.inForeignContent) {
-            if (foreignContent.causesExit(token)) {
-                // Tree construction pops foreign elements up to an HTML element or integration point.
-                while (this.inForeignContent) this._leaveCurrentNamespace();
-                this.directFrames = 0;
-            } else {
-                const { tagName } = token;
-                const currentNs = this.namespaceStack[this.namespaceStack.length - 1];
+            const { tagName } = token;
+            const currentNs = this.namespaceStack[this.namespaceStack.length - 1];
 
-                if (currentNs === html.NS.MATHML) {
-                    foreignContent.adjustTokenMathMLAttrs(token);
-                } else if (currentNs === html.NS.SVG) {
-                    foreignContent.adjustTokenSVGTagName(token);
-                    foreignContent.adjustTokenSVGAttrs(token);
-                }
+            if (currentNs === html.NS.MATHML) {
+                foreignContent.adjustTokenMathMLAttrs(token);
+            } else if (currentNs === html.NS.SVG) {
+                foreignContent.adjustTokenSVGTagName(token);
+                foreignContent.adjustTokenSVGAttrs(token);
+            }
 
-                foreignContent.adjustTokenXMLAttrs(token);
+            foreignContent.adjustTokenXMLAttrs(token);
 
-                tn = token.tagID;
+            tn = token.tagID;
 
-                // Unless the switch above opened a frame for it, the element is an integration point or a new current node.
-                if (!token.selfClosing && this.namespaceStack.length === frames) {
-                    if (foreignContent.isIntegrationPoint(tn, currentNs, token.attrs)) {
-                        this._enterNamespace(html.NS.HTML, tagName);
-                    } else {
-                        this.directFrames = 0;
-                    }
+            // Unless the switch above opened a frame for it, the element is an integration point or a new current node.
+            if (!token.selfClosing && this.namespaceStack.length === frames) {
+                if (foreignContent.isIntegrationPoint(tn, currentNs, token.attrs)) {
+                    this._enterNamespace(html.NS.HTML, tagName);
+                } else {
+                    this.directFrames = 0;
                 }
             }
         } else {
@@ -234,7 +205,12 @@ export class ParserFeedbackSimulator implements TokenHandler {
                 // Do nothing
             }
 
-            this._ensureTokenizerMode(tn);
+            // The SAX parser has no scripting option and reads noscript as with scripting enabled.
+            const state = getContentState(tn, true);
+
+            if (state !== undefined) {
+                this.tokenizer.state = state;
+            }
         }
 
         // Tree construction pops a self-closing foreign element at once, so a frame it opened ends with the tag.

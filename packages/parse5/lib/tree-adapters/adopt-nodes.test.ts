@@ -5,7 +5,9 @@ import { treeAdapters } from 'parse5-test-utils/utils/common.js';
 const adapters = Object.entries(treeAdapters) as unknown as [string, TreeAdapter][];
 const n = 512;
 
-const isIndex = (property: string | symbol): boolean => typeof property === 'string' && /^\d+$/.test(property);
+function isIndex(property: string | symbol): boolean {
+    return typeof property === 'string' && /^\d+$/.test(property);
+}
 
 /** Counts the index reads and writes on a node's array of children, whose name differs between the adapters. */
 function countIndexAccess(parent: TreeAdapterTypeMap['parentNode'], counts: { reads: number; writes: number }): void {

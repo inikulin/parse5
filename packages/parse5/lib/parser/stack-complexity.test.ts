@@ -23,7 +23,9 @@ function countOpenStackReads(html: string): number {
 
 const n = 1024;
 // 4n elements, followed by n tokens that each search the stack for a target that is not open or is behind a boundary.
-const deep = (tagName: string): string => `<${tagName}>`.repeat(4 * n);
+function deep(tagName: string): string {
+    return `<${tagName}>`.repeat(4 * n);
+}
 
 it.each([
     ['paragraph', deep('span') + '<div>'.repeat(n)],
@@ -44,6 +46,10 @@ it.each([
     ['tables, rows and cells', deep('span') + '<table><tr><td></table>'.repeat(n)],
     ['table end tag in a select', `<table><caption><table><tr><td>${deep('div')}<select>${'</caption>'.repeat(n)}`],
     ['body end tag', deep('div') + '</body>x'.repeat(n)],
+    [
+        'form end tags after forms in tables',
+        `${deep('div')}<form><table></form></table>${'<table><form></table></form>'.repeat(n)}`,
+    ],
     ['adoption agency', `<b>${'<span><div>'.repeat(2 * n)}${'</b>'.repeat(2 * n)}`],
     [
         'adoption agency on alternating formatting elements',

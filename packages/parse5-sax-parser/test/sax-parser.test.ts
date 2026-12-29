@@ -1,9 +1,9 @@
 import { it, assert, describe } from 'vitest';
 import * as fs from 'node:fs';
+import { finished } from 'node:stream/promises';
 import { SAXParser, type SAXParserOptions } from '../lib/index.js';
 import { loadSAXParserTestData } from 'parse5-test-utils/utils/load-sax-parser-test-data.js';
 import {
-    finished,
     getStringDiffMsg,
     writeChunkedToStream,
     removeNewLines,
@@ -315,4 +315,17 @@ it.each([
     await finished(parser);
     // Tree construction drops only a newline that directly follows the pre start tag.
     assert.equal(text, '\ntext');
+});
+
+it.each([
+    ['pre', '<svg><pre>\nx'],
+    ['listing', '<math><listing>\nx'],
+])('skips the newline after %s when it ends SVG/MathML content', async (_name, html) => {
+    const parser = new SAXParser();
+    const texts: string[] = [];
+    parser.on('text', ({ text }) => texts.push(text));
+    parser.end(html);
+    await finished(parser);
+    // Tree construction closes the SVG/MathML element and handles the tag as HTML, which drops the newline.
+    assert.deepEqual(texts, ['x']);
 });

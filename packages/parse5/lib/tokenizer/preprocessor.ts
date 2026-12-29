@@ -230,7 +230,6 @@ export class Preprocessor {
             this.handler.onParseError === null ||
             (cp > 0x1f && cp < 0x7f) ||
             cp === $.LINE_FEED ||
-            cp === $.CARRIAGE_RETURN ||
             (cp > 0x9f && cp < 0xfd_d0);
 
         if (!isCommonValidRange) {

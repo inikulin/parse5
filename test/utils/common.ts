@@ -1,5 +1,5 @@
 import { describe, assert } from 'vitest';
-import { Writable, finished as finishedCb, type Readable } from 'node:stream';
+import { Writable } from 'node:stream';
 import { type TreeAdapter, type Token, defaultTreeAdapter } from 'parse5';
 import { adapter as htmlparser2Adapter } from 'parse5-htmlparser2-tree-adapter';
 
@@ -124,11 +124,4 @@ export function getSubstringByLineCol(lines: string[], loc: Token.Location): str
     lines[0] = lines[0].substring(loc.startCol - 1);
 
     return lines.join('\n');
-}
-
-// TODO [engine:node@>=16]: Replace this with `finished` from 'node:stream/promises'.
-
-export function finished(stream: Writable | Readable): Promise<void> {
-    // oxlint-disable-next-line no-promise-executor-return -- The Promise adapter intentionally ignores the stream listener's cleanup function.
-    return new Promise((resolve, reject) => finishedCb(stream, (err) => (err ? reject(err) : resolve())));
 }

@@ -81,11 +81,12 @@ KEY_CLASSES[$.BUTTON] |= BUTTON_SCOPE;
 KEY_CLASSES[$.TABLE] |= TABLE_SCOPE;
 KEY_CLASSES[$.HTML] |= TABLE_SCOPE;
 
-// The adoption agency and the reconstruction look up formatting elements by element.
-const FORMATTING_TAGS = new Uint8Array(NAME_KEYS);
+// These tags use the element-to-slot index while they are open.
+const TAGS_FOUND_BY_ELEMENT = new Uint8Array(NAME_KEYS);
 for (const tn of [$.A, $.B, $.BIG, $.CODE, $.EM, $.FONT, $.I, $.NOBR, $.S, $.SMALL, $.STRIKE, $.STRONG, $.TT, $.U]) {
-    FORMATTING_TAGS[tn] = 1;
+    TAGS_FOUND_BY_ELEMENT[tn] = 1;
 }
+TAGS_FOUND_BY_ELEMENT[$.FORM] = 1;
 
 /** The key of an element with a tag ID in HTML, SVG or MathML, or -1 for an element keyed by its name. */
 function tagKey(ns: NS, tagID: $): number {
@@ -169,8 +170,8 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
             const idx = this.formattingSlots.get(element);
 
             if (idx !== undefined) return idx;
-            // A formatting element is in `formattingSlots` while it is open.
-            if (FORMATTING_TAGS[getTagID(this.treeAdapter.getTagName(element))]) return -1;
+            // Formatting elements and forms (`TAGS_FOUND_BY_ELEMENT`) are in `formattingSlots` while open.
+            if (TAGS_FOUND_BY_ELEMENT[getTagID(this.treeAdapter.getTagName(element))]) return -1;
         }
 
         return this.items.lastIndexOf(element, this.stackTop);
@@ -246,7 +247,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
         this.above[slot] = -1;
         this._link(slot, belowIdx, ns === NS.HTML);
 
-        if (FORMATTING_TAGS[tagID]) this.formattingSlots.set(element, slot);
+        if (TAGS_FOUND_BY_ELEMENT[tagID]) this.formattingSlots.set(element, slot);
     }
 
     /** Puts the indexed element at `slot` above the one at `belowIdx`, and counts the elements of each class. */
@@ -280,7 +281,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
         if (keyNext === -1) this.keyTops[key] = keyPrev;
         else this.keyPrev[keyNext] = keyPrev;
 
-        if (FORMATTING_TAGS[this.tagIDs[slot]]) this.formattingSlots.delete(this.items[slot]);
+        if (TAGS_FOUND_BY_ELEMENT[this.tagIDs[slot]]) this.formattingSlots.delete(this.items[slot]);
     }
 
     /** Moves the indexed element at `from` down to the free slot `to`, keeping its key chain in order. */
@@ -299,7 +300,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
         if (keyNext === -1) this.keyTops[key] = to;
         else this.keyPrev[keyNext] = to;
 
-        if (FORMATTING_TAGS[this.tagIDs[to]]) this.formattingSlots.set(element, to);
+        if (TAGS_FOUND_BY_ELEMENT[this.tagIDs[to]]) this.formattingSlots.set(element, to);
     }
 
     //Search by tag
@@ -442,7 +443,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
 
         this.items[idx] = newElement;
 
-        if (this.indexed && FORMATTING_TAGS[this.tagIDs[idx]]) {
+        if (this.indexed && TAGS_FOUND_BY_ELEMENT[this.tagIDs[idx]]) {
             this.formattingSlots.delete(oldElement);
             this.formattingSlots.set(newElement, idx);
         }
@@ -509,7 +510,7 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
         if (keyPrev !== -1) this.keyNext[keyPrev] = furthestBlockIdx;
         if (keyNext === -1) this.keyTops[key] = furthestBlockIdx;
         else this.keyPrev[keyNext] = furthestBlockIdx;
-        if (FORMATTING_TAGS[tagID]) this.formattingSlots.set(element, furthestBlockIdx);
+        if (TAGS_FOUND_BY_ELEMENT[tagID]) this.formattingSlots.set(element, furthestBlockIdx);
 
         let prev = belowIdx;
 
@@ -543,11 +544,6 @@ export class OpenElementStack<T extends TreeAdapterTypeMap> {
             this._popCurrent();
             this.handler.onItemPop(popped, this.stackTop < idx);
         }
-    }
-
-    popUntilElementPopped(element: T['element']): void {
-        const idx = this._indexOf(element);
-        this.shortenToLength(Math.max(idx, 0));
     }
 
     popUntilNumberedHeaderPopped(): void {
