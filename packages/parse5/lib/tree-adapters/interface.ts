@@ -45,7 +45,7 @@ export interface ConsistentTypeMap<T extends TreeAdapterTypeMap> extends TreeAda
 }
 
 /** Parser state needed to establish a form-associated element's parser-established form owner. */
-export interface ElementCreationContext<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> {
+export interface ElementCreationContext<T extends ConsistentTypeMap<T> = TreeAdapterTypeMap> {
     /** The target parent from the appropriate place for inserting a node. */
     intendedParent: T['parentNode'];
 

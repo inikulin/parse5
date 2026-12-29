@@ -3,10 +3,12 @@ import {
     defaultTreeAdapter,
     parse,
     parseFragment,
+    Parser,
     serialize,
     serializeOuter,
     type DefaultTreeAdapterMap,
     type DefaultTreeAdapterTypes,
+    type ElementCreationContext,
     type ParserOptions,
     type SerializerOptions,
     type TreeAdapter,
@@ -56,8 +58,10 @@ it('rejects inconsistent node types wherever a type map is given', () => {
     type InvalidParserOptions = ParserOptions<UnrelatedNodes>;
     // @ts-expect-error -- the type map is checked in the options
     type InvalidSerializerOptions = SerializerOptions<UnrelatedNodes>;
+    // @ts-expect-error -- the type map is checked in the creation context
+    type InvalidCreationContext = ElementCreationContext<UnrelatedNodes>;
 
-    expectTypeOf<InvalidParserOptions | InvalidSerializerOptions>().not.toBeNever();
+    expectTypeOf<InvalidParserOptions | InvalidSerializerOptions | InvalidCreationContext>().not.toBeNever();
 
     // @ts-expect-error -- the type map is checked without an adapter too
     expectTypeOf(() => parse<UnrelatedNodes>('')).toBeFunction();
@@ -69,6 +73,12 @@ it('rejects inconsistent node types wherever a type map is given', () => {
     expectTypeOf(() => serialize<UnrelatedNodes>('parent')).toBeFunction();
     // @ts-expect-error -- the type map is checked without an adapter too
     expectTypeOf(() => serializeOuter<UnrelatedNodes>('text')).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => new Parser<UnrelatedNodes>()).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => Parser.parse<UnrelatedNodes>('')).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => Parser.getFragmentParser<UnrelatedNodes>()).toBeFunction();
 });
 
 it('accepts an adapter with its own node types', () => {
