@@ -7,7 +7,7 @@ const UNDEFINED_CODE_POINTS = new Set([
 
 export const REPLACEMENT_CHARACTER = '\uFFFD';
 
-export enum CODE_POINTS {
+export const enum CODE_POINTS {
     EOF = -1,
     NULL = 0x00,
     TABULATION = 0x09,

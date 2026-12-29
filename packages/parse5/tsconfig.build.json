@@ -2,7 +2,8 @@
     "extends": "../../tsconfig.build.json",
     "compilerOptions": {
         "rootDir": "lib",
-        "outDir": "dist"
+        "outDir": "dist",
+        "isolatedModules": false
     },
     "include": ["lib"],
     "exclude": ["**/*.test.ts"]
