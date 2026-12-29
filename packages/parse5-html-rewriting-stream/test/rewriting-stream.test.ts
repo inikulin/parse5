@@ -482,3 +482,19 @@ it('writes text and tags that are still buffered when `stop()` is called between
     await finished(rewriter);
     assert.equal(output, '<p>text<b class="x">');
 });
+
+it('writes the token after the text unchanged when a `text` listener calls `stop()`', async () => {
+    const rewriter = new RewritingStream();
+    let output = '';
+    rewriter.on('data', (chunk) => {
+        output += chunk;
+    });
+    rewriter.on('text', (token) => {
+        rewriter.stop();
+        rewriter.emitText(token);
+    });
+    rewriter.on('startTag', () => rewriter.emitRaw('<changed>'));
+    rewriter.end('text<b>more');
+    await finished(rewriter);
+    assert.equal(output, 'text<b>more');
+});

@@ -116,6 +116,21 @@ describe('SAX parser', () => {
         assert.strictEqual(writable.writtenData, expected);
     });
 
+    it('does not call listeners after .stop()', async () => {
+        const parser = new SAXParser();
+        const events: string[] = [];
+
+        parser.on('text', ({ text }) => {
+            events.push(text);
+            parser.stop();
+        });
+        parser.on('startTag', ({ tagName }) => events.push(tagName));
+        parser.end('text<b>');
+        await finished(parser);
+
+        assert.deepStrictEqual(events, ['text']);
+    });
+
     it('Parser silently exits on big files (GH-97)', () => {
         const parser = new SAXParser();
 

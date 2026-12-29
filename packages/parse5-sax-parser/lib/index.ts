@@ -221,7 +221,8 @@ export class SAXParser extends Transform implements TokenHandler {
     }
 
     protected emitIfListenerExists(eventName: string, token: SaxToken): boolean {
-        if (this.listenerCount(eventName) === 0) {
+        // A `text` listener can call `stop()` while the token after the text is waiting to be emitted.
+        if (this.stopped || this.listenerCount(eventName) === 0) {
             return false;
         }
 
