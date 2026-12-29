@@ -229,7 +229,6 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         }
 
         parser._initTokenizerForFragmentParsing();
-        parser._setDocumentModeFromFragmentContext();
         parser._insertFakeRootElement();
         parser._resetInsertionMode();
         parser._findFormInFragmentContext();
@@ -385,24 +384,6 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
             }
 
             node = this.treeAdapter.getParentNode(node);
-        }
-    }
-
-    /** Fragments are parsed in the mode of the document that the context element is in. */
-    protected _setDocumentModeFromFragmentContext(): void {
-        let root = this.fragmentContext;
-        let parent = this.treeAdapter.getParentNode(root);
-
-        // A detached context element has no document.
-        if (!parent) return;
-
-        while (parent) {
-            root = parent;
-            parent = this.treeAdapter.getParentNode(root);
-        }
-
-        if (this.treeAdapter.getDocumentMode(root) === DOCUMENT_MODE.QUIRKS) {
-            this.treeAdapter.setDocumentMode(this.document, DOCUMENT_MODE.QUIRKS);
         }
     }
 
@@ -2272,8 +2253,15 @@ function appletStartTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token:
 }
 
 function tableStartTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken): void {
-    if (p.treeAdapter.getDocumentMode(p.document) !== DOCUMENT_MODE.QUIRKS && p.openElements.hasInButtonScope($.P)) {
-        p._closePElement();
+    if (p.openElements.hasInButtonScope($.P)) {
+        // A fragment is parsed in the mode of the document of its context element.
+        const mode = p.fragmentContext
+            ? p.treeAdapter.getOwnerDocumentMode?.(p.fragmentContext)
+            : p.treeAdapter.getDocumentMode(p.document);
+
+        if (mode !== DOCUMENT_MODE.QUIRKS) {
+            p._closePElement();
+        }
     }
 
     p._insertElement(token, NS.HTML);

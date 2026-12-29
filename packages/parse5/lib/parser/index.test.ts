@@ -439,3 +439,20 @@ it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
         expect(serialize(fragment, { treeAdapter })).toBe('<p>a</p><table></table>');
     },
 );
+
+it('parses a fragment in no-quirks mode when the tree adapter has no `getOwnerDocumentMode`', () => {
+    const treeAdapter = {
+        ...defaultTreeAdapter,
+        getOwnerDocumentMode: undefined,
+        getDocumentMode() {
+            throw new Error('The root of a fragment is not a document');
+        },
+    };
+    const document = parse('<div></div>');
+    const htmlElement = document.childNodes[0] as Element;
+    const body = htmlElement.childNodes[1] as Element;
+    const div = body.childNodes[0] as Element;
+    const fragment = parseFragment(div, '<p>a<table></table>', { treeAdapter });
+
+    expect(serialize(fragment)).toBe('<p>a</p><table></table>');
+});

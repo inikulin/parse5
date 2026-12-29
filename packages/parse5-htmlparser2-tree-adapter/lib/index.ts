@@ -166,6 +166,18 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
         return document['x-mode'] as html.DOCUMENT_MODE;
     },
 
+    getOwnerDocumentMode(element: Element): html.DOCUMENT_MODE {
+        let root: ParentNode = element;
+
+        while (root.parent) {
+            root = root.parent;
+        }
+
+        // Only documents made by the parser have a mode. Detached elements and template content have none.
+        const mode = 'x-mode' in root ? root['x-mode'] : undefined;
+        return (mode as html.DOCUMENT_MODE | undefined) ?? html.DOCUMENT_MODE.NO_QUIRKS;
+    },
+
     detachNode(node: ChildNode): void {
         if (node.parent) {
             const { children } = node.parent;
