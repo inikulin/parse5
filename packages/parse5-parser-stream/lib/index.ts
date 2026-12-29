@@ -143,6 +143,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
             throw new TypeError('Parser can work only with string streams.');
         }
 
+        // `end()` queues an empty chunk behind a last write that is still waiting.
         if (this.#inputEnded) {
             callback();
             return;
@@ -160,7 +161,8 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
 
     // oxlint-disable-next-line typescript/no-explicit-any
     override end(chunk?: any, encoding?: any, callback?: any): any {
-        this.lastChunkWritten = true;
+        // `end(callback)` writes no chunk, and a subclass's `_final` can still add text behind the queued ones.
+        this.lastChunkWritten ||= typeof chunk !== 'function';
         return super.end(chunk || '', encoding as BufferEncoding, callback as (() => void) | undefined);
     }
 }

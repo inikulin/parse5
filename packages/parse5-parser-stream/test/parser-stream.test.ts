@@ -83,7 +83,10 @@ describe('ParserStream', () => {
         assert.strictEqual(lastChunks, 1);
     });
 
-    it('includes text a subclass flushes in _final() with end(callback)', async () => {
+    it.each([
+        ['nothing queued', false],
+        ['a queued write', true],
+    ])('includes text a subclass flushes in _final() with end(callback) and %s', async (_name, corked) => {
         class WithFooter extends ParserStream {
             override _final(callback: () => void): void {
                 super._write('tail', 'utf8', callback);
@@ -91,6 +94,7 @@ describe('ParserStream', () => {
         }
 
         const parser = new WithFooter();
+        if (corked) parser.cork();
         parser.write('<p>body');
         await new Promise<void>((resolve, reject) => {
             parser.end((error?: Error | null) => (error ? reject(error) : resolve()));
