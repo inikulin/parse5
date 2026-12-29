@@ -18,7 +18,7 @@ import {
     NUMBERED_HEADERS,
     getTagID,
 } from '../common/html.js';
-import type { TreeAdapter, TreeAdapterTypeMap } from '../tree-adapters/interface.js';
+import type { ConsistentTypeMap, TreeAdapter, TreeAdapterTypeMap } from '../tree-adapters/interface.js';
 import {
     TokenType,
     getTokenAttr,
@@ -110,7 +110,7 @@ interface PendingText<T extends TreeAdapterTypeMap> extends InsertionLocation<T>
     location: Location | null;
 }
 
-export interface ParserOptions<T extends TreeAdapterTypeMap> {
+export interface ParserOptions<T extends ConsistentTypeMap<T>> {
     /**
      * The [scripting flag](https://html.spec.whatwg.org/multipage/parsing.html#scripting-flag). If set
      * to `true`, `noscript` element content will be parsed as text.

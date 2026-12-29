@@ -1,9 +1,9 @@
-import { it, assert, describe } from 'vitest';
+import { it, assert, describe, expectTypeOf } from 'vitest';
 import { finished } from 'node:stream/promises';
 import { ParserStream } from '../lib/index.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { parseChunked } from './utils/parse-chunked.js';
-import type { DefaultTreeAdapterTypes } from 'parse5';
+import type { DefaultTreeAdapterMap, DefaultTreeAdapterTypes } from 'parse5';
 
 type Element = DefaultTreeAdapterTypes.Element;
 
@@ -69,4 +69,13 @@ describe('ParserStream', () => {
         const { attrs } = parser.document.childNodes[0] as Element;
         assert.strictEqual(attrs.map(({ name, value }) => `${name}=${value}`).join(' '), expected);
     });
+});
+
+it('rejects type maps with inconsistent node types', () => {
+    type TextElements = Omit<DefaultTreeAdapterMap, 'element'> & { element: DefaultTreeAdapterTypes.TextNode };
+
+    // @ts-expect-error -- elements must be able to contain child nodes
+    expectTypeOf(() => new ParserStream<TextElements>()).toBeFunction();
+    // @ts-expect-error -- elements must be able to contain child nodes
+    expectTypeOf(() => ParserStream.getFragmentStream<TextElements>()).toBeFunction();
 });

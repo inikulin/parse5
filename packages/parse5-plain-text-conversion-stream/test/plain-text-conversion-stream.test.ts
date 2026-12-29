@@ -1,5 +1,5 @@
-import { it, assert, describe } from 'vitest';
-import { serialize } from 'parse5';
+import { it, assert, describe, expectTypeOf } from 'vitest';
+import { serialize, type DefaultTreeAdapterMap, type DefaultTreeAdapterTypes } from 'parse5';
 import { PlainTextConversionStream } from '../lib/index.js';
 import { generateTestsForEachTreeAdapter } from 'parse5-test-utils/utils/common.js';
 
@@ -28,4 +28,11 @@ describe('plain-text-conversion-stream', () => {
 
         assert.throws(() => stream.write(buf), TypeError);
     });
+});
+
+it('rejects type maps with inconsistent node types', () => {
+    type TextElements = Omit<DefaultTreeAdapterMap, 'element'> & { element: DefaultTreeAdapterTypes.TextNode };
+
+    // @ts-expect-error -- elements must be able to contain child nodes
+    expectTypeOf(() => new PlainTextConversionStream<TextElements>()).toBeFunction();
 });

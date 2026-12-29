@@ -1,6 +1,6 @@
 import { TAG_NAMES as $, NS, hasUnescapedText } from '../common/html.js';
 import { escapeText, escapeAttribute } from 'entities/escape';
-import type { TreeAdapter, TreeAdapterTypeMap } from '../tree-adapters/interface.js';
+import type { ConsistentTypeMap, TreeAdapter, TreeAdapterTypeMap } from '../tree-adapters/interface.js';
 import { defaultTreeAdapter, type DefaultTreeAdapterMap } from '../tree-adapters/default.js';
 
 // Sets
@@ -33,7 +33,7 @@ function isVoidElement<T extends TreeAdapterTypeMap>(node: T['node'], options: I
     );
 }
 
-export interface SerializerOptions<T extends TreeAdapterTypeMap> {
+export interface SerializerOptions<T extends ConsistentTypeMap<T>> {
     /**
      * Specifies input tree format.
      *
@@ -77,7 +77,7 @@ const defaultOpts: InternalOptions<DefaultTreeAdapterMap> = { treeAdapter: defau
  * @param node - Node to serialize.
  * @param options - Serialization options.
  */
-export function serialize<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
+export function serialize<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap>(
     node: T['parentNode'],
     options?: SerializerOptions<T>,
 ): string {
@@ -120,7 +120,7 @@ export function serialize<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
  * @param node - Node to serialize.
  * @param options - Serialization options.
  */
-export function serializeOuter<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
+export function serializeOuter<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap>(
     node: T['node'],
     options?: SerializerOptions<T>,
 ): string {

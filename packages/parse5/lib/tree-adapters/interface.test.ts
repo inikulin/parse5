@@ -1,21 +1,33 @@
-import { expectTypeOf, it } from 'vitest';
-import { parse, type DefaultTreeAdapterMap, type DefaultTreeAdapterTypes, type TreeAdapter } from 'parse5';
+import { expect, expectTypeOf, it } from 'vitest';
+import {
+    defaultTreeAdapter,
+    parse,
+    parseFragment,
+    serialize,
+    serializeOuter,
+    type DefaultTreeAdapterMap,
+    type DefaultTreeAdapterTypes,
+    type ParserOptions,
+    type SerializerOptions,
+    type TreeAdapter,
+    type TreeAdapterTypeMap,
+} from 'parse5';
 import { treeAdapters } from 'parse5-test-utils/utils/common.js';
 
-it('rejects tree adapter maps with inconsistent node types', () => {
-    interface UnrelatedNodes {
-        node: 'comment' | 'text' | 'doctype' | `element/${string}`;
-        parentNode: 'parent';
-        childNode: 'child';
-        document: 'document';
-        documentFragment: 'fragment';
-        element: `element/${string}`;
-        commentNode: 'comment';
-        textNode: 'text';
-        template: 'template';
-        documentType: 'doctype';
-    }
+interface UnrelatedNodes {
+    node: 'comment' | 'text' | 'doctype' | `element/${string}`;
+    parentNode: 'parent';
+    childNode: 'child';
+    document: 'document';
+    documentFragment: 'fragment';
+    element: `element/${string}`;
+    commentNode: 'comment';
+    textNode: 'text';
+    template: 'template';
+    documentType: 'doctype';
+}
 
+it('rejects tree adapter maps with inconsistent node types', () => {
     type ElementCannotHaveChildren = Omit<DefaultTreeAdapterMap, 'element' | 'template'> & {
         element: DefaultTreeAdapterTypes.CommentNode;
         template: DefaultTreeAdapterTypes.CommentNode;
@@ -37,4 +49,71 @@ it('infers document types for the default and htmlparser2 adapters', () => {
     const htmlparser2Doc = parse('<p>text</p>', { treeAdapter: treeAdapters.htmlparser2 });
 
     expectTypeOf(htmlparser2Doc).toEqualTypeOf(treeAdapters.htmlparser2.createDocument());
+});
+
+it('rejects inconsistent node types wherever a type map is given', () => {
+    // @ts-expect-error -- the type map is checked in the options
+    type InvalidParserOptions = ParserOptions<UnrelatedNodes>;
+    // @ts-expect-error -- the type map is checked in the options
+    type InvalidSerializerOptions = SerializerOptions<UnrelatedNodes>;
+
+    expectTypeOf<InvalidParserOptions | InvalidSerializerOptions>().not.toBeNever();
+
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => parse<UnrelatedNodes>('')).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => parseFragment<UnrelatedNodes>('')).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => parseFragment<UnrelatedNodes>(null, '')).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => serialize<UnrelatedNodes>('parent')).toBeFunction();
+    // @ts-expect-error -- the type map is checked without an adapter too
+    expectTypeOf(() => serializeOuter<UnrelatedNodes>('text')).toBeFunction();
+});
+
+it('accepts an adapter with its own node types', () => {
+    interface OwnNode {
+        parentNode: OwnParent | null;
+    }
+    interface OwnParent extends OwnNode {
+        childNodes: OwnNode[];
+    }
+    interface OwnDocument extends OwnParent {
+        nodeName: '#document';
+    }
+    interface OwnFragment extends OwnParent {
+        nodeName: '#document-fragment';
+    }
+    interface OwnElement extends OwnParent {
+        tagName: string;
+    }
+    interface OwnTemplate extends OwnElement {
+        content: OwnFragment;
+    }
+    interface OwnData extends OwnNode {
+        value: string;
+    }
+
+    type OwnNodes = TreeAdapterTypeMap<
+        OwnNode,
+        OwnParent,
+        OwnNode,
+        OwnDocument,
+        OwnFragment,
+        OwnElement,
+        OwnData,
+        OwnData,
+        OwnTemplate,
+        OwnNode
+    >;
+
+    const treeAdapter = defaultTreeAdapter as unknown as TreeAdapter<OwnNodes>;
+    const document = parse('<p>text', { treeAdapter });
+    const fragment = parseFragment(document, '<p>text', { treeAdapter });
+
+    expectTypeOf(document).toEqualTypeOf<OwnDocument>();
+    expectTypeOf(fragment).toEqualTypeOf<OwnFragment>();
+
+    expect(serialize(fragment, { treeAdapter })).toBe('<p>text</p>');
+    expect(serializeOuter(fragment.childNodes[0], { treeAdapter })).toBe('<p>text</p>');
 });

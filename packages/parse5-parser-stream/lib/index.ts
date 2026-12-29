@@ -1,6 +1,6 @@
 /* oxlint-disable typescript/no-unsafe-declaration-merging, typescript/explicit-module-boundary-types -- The stream merges event overloads into the class and uses any in its end override. */
 import { Writable } from 'node:stream';
-import { Parser, type ParserOptions, type TreeAdapterTypeMap, type DefaultTreeAdapterMap } from 'parse5';
+import { Parser, type ParserOptions, type ConsistentTypeMap, type DefaultTreeAdapterMap } from 'parse5';
 
 /**
  * Streaming HTML parser with scripting support.
@@ -26,8 +26,8 @@ import { Parser, type ParserOptions, type TreeAdapterTypeMap, type DefaultTreeAd
  * ```
  *
  */
-export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> extends Writable {
-    static getFragmentStream<T extends TreeAdapterTypeMap>(
+export class ParserStream<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap> extends Writable {
+    static getFragmentStream<T extends ConsistentTypeMap<T>>(
         fragmentContext?: T['parentNode'] | null,
         options?: ParserOptions<T>,
     ): ParserStream<T> {
@@ -147,7 +147,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
     }
 }
 
-export interface ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> {
+export interface ParserStream<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap> {
     /**
      * Raised when parser encounters a `<script>` element. If this event has listeners, parsing will be suspended once
      * it is emitted. So, if `<script>` has the `src` attribute, you can fetch it, execute and then resume parsing just
