@@ -281,7 +281,8 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     setNodeSourceCodeLocation(node: AnyNode, location: Token.ElementLocation | null): void {
         if (location) {
             node.startIndex = location.startOffset;
-            node.endIndex = location.endOffset;
+            // The htmlparser2 end index is inclusive, while the parse5 end offset is exclusive.
+            node.endIndex = location.endOffset - 1;
         }
 
         node.sourceCodeLocation = location;
@@ -292,7 +293,7 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
     },
 
     updateNodeSourceCodeLocation(node: AnyNode, endLocation: Token.ElementLocation): void {
-        if (endLocation.endOffset != null) node.endIndex = endLocation.endOffset;
+        if (endLocation.endOffset != null) node.endIndex = endLocation.endOffset - 1;
 
         node.sourceCodeLocation = {
             ...node.sourceCodeLocation,
