@@ -25,9 +25,10 @@ it('keeps a processing instruction when setting the doctype', () => {
 });
 
 it('uses inclusive htmlparser2 end indices and exclusive parse5 end offsets', () => {
-    const source = '<p>Hello world</p><br><!--ok-->';
+    // The last two paragraphs have no end tag.
+    const source = '<p>Hello world</p><br><!--ok--><p>one<p>two';
     const fragment = parseFragment(source, { treeAdapter: adapter, sourceCodeLocationInfo: true });
-    const [paragraph, br, comment] = fragment.children;
+    const [paragraph, br, comment, implied, open] = fragment.children;
 
     assert.ok(adapter.isElementNode(paragraph));
     for (const [node, expected] of [
@@ -35,6 +36,8 @@ it('uses inclusive htmlparser2 end indices and exclusive parse5 end offsets', ()
         [paragraph.children[0], 'Hello world'],
         [br, '<br>'],
         [comment, '<!--ok-->'],
+        [implied, '<p>one'],
+        [open, '<p>two'],
     ] as const) {
         assert.strictEqual(source.slice(node.startIndex!, node.endIndex! + 1), expected);
         assert.strictEqual(node.endIndex! + 1, node.sourceCodeLocation?.endOffset);
