@@ -1,4 +1,4 @@
-import { TokenizerMode, type Token } from 'parse5';
+import { TokenizerMode, type Token, html as htmlModule } from 'parse5';
 import {
     SAXParser,
     type EndTag,
@@ -137,6 +137,8 @@ export class RewritingStream extends SAXParser {
 
     /** Emits a serialized start tag token into the output stream. */
     public emitStartTag(token: StartTag): void {
+        this.inRawText &&= htmlModule.hasUnescapedText(token.tagName, true);
+
         let res = `<${token.tagName}`;
 
         for (const attr of token.attrs) {
@@ -150,6 +152,7 @@ export class RewritingStream extends SAXParser {
 
     /** Emits a serialized end tag token into the output stream. */
     public emitEndTag(token: EndTag): void {
+        this.inRawText = false;
         this.push(`</${token.tagName}>`);
     }
 
