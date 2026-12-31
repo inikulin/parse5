@@ -18,7 +18,7 @@ import {
     NUMBERED_HEADERS,
     getTagID,
 } from '../common/html.js';
-import type { TreeAdapter, TreeAdapterTypeMap } from '../tree-adapters/interface.js';
+import type { ConsistentTypeMap, TreeAdapter, TreeAdapterTypeMap } from '../tree-adapters/interface.js';
 import {
     TokenType,
     getTokenAttr,
@@ -110,7 +110,7 @@ interface PendingText<T extends TreeAdapterTypeMap> extends InsertionLocation<T>
     location: Location | null;
 }
 
-export interface ParserOptions<T extends TreeAdapterTypeMap> {
+export interface ParserOptions<T extends ConsistentTypeMap<T>> {
     /**
      * The [scripting flag](https://html.spec.whatwg.org/multipage/parsing.html#scripting-flag). If set
      * to `true`, `noscript` element content will be parsed as text.
@@ -154,7 +154,7 @@ const defaultParserOptions: Required<ParserOptions<DefaultTreeAdapterMap>> = {
 };
 
 //Parser
-export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, StackHandler<T> {
+export class Parser<T extends ConsistentTypeMap<T>> implements TokenHandler, StackHandler<T> {
     treeAdapter: TreeAdapter<T>;
     /** @internal */
     onParseError: ParserErrorHandler | null;
@@ -196,7 +196,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
     }
 
     // API
-    public static parse<T extends TreeAdapterTypeMap>(html: string, options?: ParserOptions<T>): T['document'] {
+    public static parse<T extends ConsistentTypeMap<T>>(html: string, options?: ParserOptions<T>): T['document'] {
         const parser = new this(options);
 
         parser.tokenizer.write(html, true);
@@ -204,7 +204,7 @@ export class Parser<T extends TreeAdapterTypeMap> implements TokenHandler, Stack
         return parser.document;
     }
 
-    public static getFragmentParser<T extends TreeAdapterTypeMap>(
+    public static getFragmentParser<T extends ConsistentTypeMap<T>>(
         fragmentContext?: T['parentNode'] | null,
         options?: ParserOptions<T>,
     ): Parser<T> {

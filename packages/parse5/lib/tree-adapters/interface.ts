@@ -25,8 +25,27 @@ export interface TreeAdapterTypeMap<
     documentType: DocumentType;
 }
 
+/**
+ * A {@link TreeAdapterTypeMap} whose node types fit together. The parser and the serializer pass the same node to
+ * methods that expect different types. For example, elements are created with `createElement` and then used as the
+ * parent in `appendChild`, so an `element` has to be a `parentNode`.
+ *
+ * Use it as the constraint of a type parameter: `<T extends ConsistentTypeMap<T>>`.
+ */
+export interface ConsistentTypeMap<T extends TreeAdapterTypeMap> extends TreeAdapterTypeMap {
+    parentNode: T['node'];
+    childNode: T['node'];
+    document: T['parentNode'];
+    documentFragment: T['parentNode'];
+    element: T['parentNode'] & T['childNode'];
+    commentNode: T['childNode'];
+    textNode: T['childNode'];
+    template: T['element'];
+    documentType: T['childNode'];
+}
+
 /** Parser state needed to establish a form-associated element's parser-established form owner. */
-export interface ElementCreationContext<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> {
+export interface ElementCreationContext<T extends ConsistentTypeMap<T> = TreeAdapterTypeMap> {
     /** The target parent from the appropriate place for inserting a node. */
     intendedParent: T['parentNode'];
 
@@ -44,7 +63,7 @@ export interface ElementCreationContext<T extends TreeAdapterTypeMap = TreeAdapt
  *
  * @see Have a look at the default tree adapter for reference.
  */
-export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> {
+export interface TreeAdapter<T extends ConsistentTypeMap<T> = TreeAdapterTypeMap> {
     /**
      * Copies attributes to the given element. Only attributes that are not yet present in the element are copied.
      *

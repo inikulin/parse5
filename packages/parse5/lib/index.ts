@@ -2,7 +2,7 @@ import { Parser, type ParserOptions } from './parser/index.js';
 
 import type { DefaultTreeAdapterMap } from './tree-adapters/default.js';
 import type * as DefaultTreeAdapter from './tree-adapters/default.js';
-import type { TreeAdapterTypeMap } from './tree-adapters/interface.js';
+import type { ConsistentTypeMap } from './tree-adapters/interface.js';
 
 export { type DefaultTreeAdapterMap, defaultTreeAdapter } from './tree-adapters/default.js';
 // oxlint-disable-next-line typescript/no-namespace
@@ -20,7 +20,12 @@ export namespace DefaultTreeAdapterTypes {
     // oxlint-disable-next-line no-shadow
     export type DefaultTreeAdapterMap = DefaultTreeAdapter.DefaultTreeAdapterMap;
 }
-export type { ElementCreationContext, TreeAdapter, TreeAdapterTypeMap } from './tree-adapters/interface.js';
+export type {
+    ConsistentTypeMap,
+    ElementCreationContext,
+    TreeAdapter,
+    TreeAdapterTypeMap,
+} from './tree-adapters/interface.js';
 export {
     type ParserOptions,
     /** @internal */
@@ -58,7 +63,7 @@ export { getContentState } from './tokenizer/content-state.js';
  * console.log(document.childNodes[1].tagName); //> 'html'
  *```
  */
-export function parse<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
+export function parse<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap>(
     html: string,
     options?: ParserOptions<T>,
 ): T['document'] {
@@ -88,16 +93,16 @@ export function parse<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
  * @param options - Parsing options.
  * @returns DocumentFragment
  */
-export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
+export function parseFragment<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap>(
     fragmentContext: T['parentNode'] | null,
     html: string,
     options?: ParserOptions<T>,
 ): T['documentFragment'];
-export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
+export function parseFragment<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap>(
     html: string,
     options?: ParserOptions<T>,
 ): T['documentFragment'];
-export function parseFragment<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap>(
+export function parseFragment<T extends ConsistentTypeMap<T> = DefaultTreeAdapterMap>(
     fragmentContext: T['parentNode'] | null | string,
     html?: string | ParserOptions<T>,
     options?: ParserOptions<T>,
