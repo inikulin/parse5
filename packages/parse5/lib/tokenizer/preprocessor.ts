@@ -196,6 +196,12 @@ export class Preprocessor {
 
         let cp = this.html.charCodeAt(this.pos);
 
+        //OPTIMIZATION: printable ASCII needs none of the checks below.
+        if (cp > 0x1f && cp < 0x7f) {
+            this.skipNextNewLine = false;
+            return cp;
+        }
+
         //NOTE: all U+000D CARRIAGE RETURN (CR) characters must be converted to U+000A LINE FEED (LF) characters
         if (cp === $.CARRIAGE_RETURN) {
             this.isEol = true;
@@ -227,10 +233,7 @@ export class Preprocessor {
         //range (ASCII alphanumeric, whitespaces, big chunk of BMP)
         //before going into detailed performance cost validation.
         const isCommonValidRange =
-            this.handler.onParseError === null ||
-            (cp > 0x1f && cp < 0x7f) ||
-            cp === $.LINE_FEED ||
-            (cp > 0x9f && cp < 0xfd_d0);
+            this.handler.onParseError === null || cp === $.LINE_FEED || (cp > 0x9f && cp < 0xfd_d0);
 
         if (!isCommonValidRange) {
             this._checkForProblematicCharacters(cp);
