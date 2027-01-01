@@ -401,3 +401,42 @@ it.each([0, 64])('closes elements in a fragment context outside HTML, SVG and Ma
 
     expect(serialize(fragment)).toBe(`${open}<x></x>after${'</y>'.repeat(depth)}`);
 });
+
+it.each(Object.entries(treeAdapters) as [string, TreeAdapter][])(
+    'parses a fragment in the mode of the document of its context element (%s)',
+    (_name, treeAdapter) => {
+        function parseIn(documentHtml: string): string {
+            const document = parse(documentHtml, { treeAdapter });
+            const htmlElement = treeAdapter.getChildNodes(document).at(-1)!;
+            const body = treeAdapter.getChildNodes(htmlElement)[1];
+            const div = treeAdapter.getFirstChild(body);
+            return serialize(parseFragment(div, '<p>a<table></table>', { treeAdapter }), { treeAdapter });
+        }
+
+        expect(parseIn('<div></div>')).toBe('<p>a<table></table></p>');
+        expect(parseIn('<!DOCTYPE html><div></div>')).toBe('<p>a</p><table></table>');
+
+        // A detached context element is not in a quirks mode document.
+        const detached = treeAdapter.createElement('div', html.NS.HTML, []);
+        const fragment = parseFragment(detached, '<p>a<table></table>', { treeAdapter });
+
+        expect(serialize(fragment, { treeAdapter })).toBe('<p>a</p><table></table>');
+    },
+);
+
+it('parses a fragment in no-quirks mode when the tree adapter has no `getOwnerDocumentMode`', () => {
+    const treeAdapter = {
+        ...defaultTreeAdapter,
+        getOwnerDocumentMode: undefined,
+        getDocumentMode() {
+            throw new Error('The root of a fragment is not a document');
+        },
+    };
+    const document = parse('<div></div>');
+    const htmlElement = document.childNodes[0] as Element;
+    const body = htmlElement.childNodes[1] as Element;
+    const div = body.childNodes[0] as Element;
+    const fragment = parseFragment(div, '<p>a<table></table>', { treeAdapter });
+
+    expect(serialize(fragment)).toBe('<p>a</p><table></table>');
+});

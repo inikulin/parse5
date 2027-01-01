@@ -202,6 +202,17 @@ export const defaultTreeAdapter: TreeAdapter<DefaultTreeAdapterMap> = {
         return document.mode;
     },
 
+    getOwnerDocumentMode(element: Element): DOCUMENT_MODE {
+        let root: ParentNode = element;
+
+        while ('parentNode' in root && root.parentNode) {
+            root = root.parentNode;
+        }
+
+        // The root of a detached element or of template content is not a document.
+        return 'mode' in root ? root.mode : DOCUMENT_MODE.NO_QUIRKS;
+    },
+
     detachNode(node: ChildNode): void {
         if (node.parentNode) {
             const { childNodes } = node.parentNode;

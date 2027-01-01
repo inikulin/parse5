@@ -302,6 +302,15 @@ export interface TreeAdapter<T extends TreeAdapterTypeMap = TreeAdapterTypeMap> 
     setTemplateContent(templateElement: T['template'], contentElement: T['documentFragment']): void;
 
     /**
+     * Returns the [document mode](https://dom.spec.whatwg.org/#concept-document-limited-quirks) of the document that the
+     * given element belongs to. The parser uses it for the context element of a fragment. Without this method, fragments
+     * are parsed in no-quirks mode.
+     *
+     * @param element - Element.
+     */
+    getOwnerDocumentMode?: (element: T['element']) => DOCUMENT_MODE;
+
+    /**
      * Optional callback invoked after an element is created from a token and before it is inserted. This exposes the
      * parser state needed to establish a form-associated element's parser-established form owner.
      *

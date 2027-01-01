@@ -2253,8 +2253,15 @@ function appletStartTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token:
 }
 
 function tableStartTagInBody<T extends TreeAdapterTypeMap>(p: Parser<T>, token: TagToken): void {
-    if (p.treeAdapter.getDocumentMode(p.document) !== DOCUMENT_MODE.QUIRKS && p.openElements.hasInButtonScope($.P)) {
-        p._closePElement();
+    if (p.openElements.hasInButtonScope($.P)) {
+        // A fragment is parsed in the mode of the document of its context element.
+        const mode = p.fragmentContext
+            ? p.treeAdapter.getOwnerDocumentMode?.(p.fragmentContext)
+            : p.treeAdapter.getDocumentMode(p.document);
+
+        if (mode !== DOCUMENT_MODE.QUIRKS) {
+            p._closePElement();
+        }
     }
 
     p._insertElement(token, NS.HTML);
