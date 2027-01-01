@@ -368,6 +368,14 @@ describe('InsertionMode', () => {
     });
 });
 
+it('adjusts the case of `feDropShadow` in SVG', () => {
+    const input = '<svg><filter><fedropshadow dx="1"></FEDROPSHADOW></filter></svg>x';
+
+    expect(serialize(parseFragment(input))).toBe('<svg><filter><feDropShadow dx="1"></feDropShadow></filter></svg>x');
+    // Only SVG elements are adjusted.
+    expect(serialize(parseFragment('<fedropshadow></fedropshadow>'))).toBe('<fedropshadow></fedropshadow>');
+});
+
 // Behind 64 open elements, the stack of open elements is indexed, and the adoption agency leaves free slots.
 const deepOpen = '<x-p>'.repeat(64);
 const deepClose = '</x-p>'.repeat(64);

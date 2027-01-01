@@ -105,6 +105,7 @@ export const SVG_TAG_NAMES_ADJUSTMENT_MAP = new Map(
         'feDiffuseLighting',
         'feDisplacementMap',
         'feDistantLight',
+        'feDropShadow',
         'feFlood',
         'feFuncA',
         'feFuncB',
