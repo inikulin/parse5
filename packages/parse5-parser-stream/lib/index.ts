@@ -36,6 +36,7 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
         return stream;
     }
 
+    #inputEnded = false;
     private lastChunkWritten = false;
     private writeCallback: undefined | (() => void) = undefined;
     private flushingCharacters = false;
@@ -119,6 +120,14 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
         };
 
         this.parser.scriptHandler = scriptHandler;
+
+        // `end(callback)` and subclasses that change or batch chunks can leave every chunk unmarked, so end the input
+        // once all writes are done.
+        this.once('prefinish', () => {
+            if (!this.#inputEnded) {
+                this.parser.tokenizer.write('', true);
+            }
+        });
     }
 
     //WritableStream implementation
@@ -134,15 +143,26 @@ export class ParserStream<T extends TreeAdapterTypeMap = DefaultTreeAdapterMap> 
             throw new TypeError('Parser can work only with string streams.');
         }
 
+        // `end()` queues an empty chunk behind a last write that is still waiting.
+        if (this.#inputEnded) {
+            callback();
+            return;
+        }
+
         this.writeCallback = callback;
-        this.parser.tokenizer.write(chunk, this.lastChunkWritten, this.writeCallback);
+        // `end()` may be called while writes are still queued, e.g. behind a suspended script. Only the chunk that has
+        // nothing queued after it is the last one.
+        this.#inputEnded = this.lastChunkWritten && this.writableLength === chunk.length;
+        this.parser.tokenizer.write(chunk, this.#inputEnded, this.writeCallback);
     }
 
-    // TODO [engine:node@>=16]: Due to issues with Node < 16, we are overriding `end` instead of `_final`.
+    // `end` is overridden instead of using `_final`, so that when the chunk `end()` writes is marked last, the input ends
+    // before a subclass's `_final` and exceptions from `onParseError` are thrown rather than emitted as `error`.
 
     // oxlint-disable-next-line typescript/no-explicit-any
     override end(chunk?: any, encoding?: any, callback?: any): any {
-        this.lastChunkWritten = true;
+        // `end(callback)` writes no chunk, and a subclass's `_final` can still add text behind the queued ones.
+        this.lastChunkWritten ||= typeof chunk !== 'function';
         return super.end(chunk || '', encoding as BufferEncoding, callback as (() => void) | undefined);
     }
 }

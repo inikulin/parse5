@@ -3,7 +3,7 @@ import { finished } from 'node:stream/promises';
 import { ParserStream } from '../lib/index.js';
 import { generateParsingTests } from 'parse5-test-utils/utils/generate-parsing-tests.js';
 import { parseChunked } from './utils/parse-chunked.js';
-import type { DefaultTreeAdapterTypes } from 'parse5';
+import { serialize, type DefaultTreeAdapterTypes } from 'parse5';
 
 type Element = DefaultTreeAdapterTypes.Element;
 
@@ -49,6 +49,88 @@ describe('ParserStream', () => {
         const buf = Buffer.from('test');
 
         assert.throws(() => stream.write(buf), TypeError);
+    });
+
+    it('finishes parsing when end() is given only a callback', async () => {
+        const parser = new ParserStream();
+
+        parser.write('<p>hello');
+
+        const html = await new Promise<string>((resolve) => {
+            parser.end(() => resolve(serialize(parser.document)));
+        });
+
+        assert.strictEqual(html, '<html><head></head><body><p>hello</p></body></html>');
+    });
+
+    it('finishes parsing once when writes are queued', async () => {
+        const parser = new ParserStream();
+        const { tokenizer } = parser.parser;
+        const write = tokenizer.write.bind(tokenizer);
+        let lastChunks = 0;
+
+        tokenizer.write = (chunk, isLastChunk, writeCallback): void => {
+            lastChunks += Number(isLastChunk);
+            write(chunk, isLastChunk, writeCallback);
+        };
+
+        parser.on('script', (_element, _documentWrite, resume) => setTimeout(resume, 0));
+        parser.write('<script></script><p>a');
+        parser.write('b');
+        parser.end();
+        await finished(parser);
+
+        assert.strictEqual(lastChunks, 1);
+    });
+
+    it.each([
+        ['nothing queued', false],
+        ['a queued write', true],
+    ])('includes text a subclass flushes in _final() with end(callback) and %s', async (_name, corked) => {
+        class WithFooter extends ParserStream {
+            override _final(callback: () => void): void {
+                super._write('tail', 'utf8', callback);
+            }
+        }
+
+        const parser = new WithFooter();
+        if (corked) parser.cork();
+        parser.write('<p>body');
+        await new Promise<void>((resolve, reject) => {
+            parser.end((error?: Error | null) => (error ? reject(error) : resolve()));
+        });
+        assert.strictEqual(serialize(parser.document), '<html><head></head><body><p>bodytail</p></body></html>');
+    });
+
+    it('throws exceptions from onParseError out of end(callback)', () => {
+        const parser = new ParserStream({
+            onParseError(error): void {
+                if (error.code === 'eof-in-tag') {
+                    throw new Error(error.code);
+                }
+            },
+        });
+
+        parser.write('<p');
+
+        assert.throws(() => {
+            parser.end(() => null);
+        }, 'eof-in-tag');
+    });
+
+    it('finishes parsing for a subclass that shortens a chunk in _write()', async () => {
+        class Subclass extends ParserStream {
+            override _write(chunk: string, encoding: string, callback: () => void): void {
+                super._write(chunk.replaceAll('\r\n', '\n'), encoding, callback);
+            }
+        }
+
+        const parser = new Subclass();
+
+        parser.end('<p>a\r\nb');
+        await finished(parser);
+
+        assert.strictEqual(serialize(parser.document), '<html><head></head><body><p>a\nb</p></body></html>');
     });
 
     it.each([
