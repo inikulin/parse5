@@ -62,6 +62,24 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
         assert.strictEqual(location.endCol, html.length + 1);
     });
 
+    it('Regression - text that starts with a character reference after ignored text', () => {
+        const testCases = [
+            { html: '<pre>\n&lt;b&gt;</pre>', text: '&lt;b&gt;' },
+            { html: '<textarea>\n&amp;x</textarea>', text: '&amp;x' },
+            { html: '<p>\u0000&#65;</p>', text: '&#65;' },
+        ];
+
+        for (const { html, text } of testCases) {
+            const fragment = parseFragment(html, { treeAdapter, sourceCodeLocationInfo: true });
+            const element = treeAdapter.getChildNodes(fragment)[0];
+            const textNode = treeAdapter.getChildNodes(element)[0];
+            const location = treeAdapter.getNodeSourceCodeLocation(textNode);
+
+            assert.ok(location);
+            assert.strictEqual(html.substring(location.startOffset, location.endOffset), text);
+        }
+    });
+
     it('Regression - Incorrect LocationInfo.endOffset for element with closing tag (GH-159)', () => {
         const html = '<i>1</i>2';
 
