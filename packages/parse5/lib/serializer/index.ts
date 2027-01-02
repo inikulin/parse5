@@ -161,11 +161,13 @@ function serializeNodes<T extends TreeAdapterTypeMap>(nodes: T['node'][], option
                     // elements, so one has to be added back for the content to survive a round trip.
                     if (isHtml && NEWLINE_SENSITIVE_ELEMENTS.has(tn)) {
                         const firstChild = children[0];
+                        const startsWithNewline =
+                            firstChild !== undefined &&
+                            treeAdapter.isTextNode(firstChild) &&
+                            treeAdapter.getTextNodeContent(firstChild).startsWith('\n');
 
-                        if (firstChild && treeAdapter.isTextNode(firstChild)) {
-                            if (treeAdapter.getTextNodeContent(firstChild).startsWith('\n')) {
-                                html += '\n';
-                            }
+                        if (startsWithNewline) {
+                            html += '\n';
                         }
                     }
 
