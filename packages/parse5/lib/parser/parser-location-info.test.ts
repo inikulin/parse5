@@ -5,6 +5,7 @@ import {
     type TreeAdapterTypeMap,
     parse,
     parseFragment,
+    html as htmlNs,
     type DefaultTreeAdapterMap,
     type Token,
 } from 'parse5';
@@ -285,6 +286,81 @@ generateTestsForEachTreeAdapter('location-info-parser', (treeAdapter) => {
 
         assert.ok(location);
         assert.strictEqual(html.substring(location.startOffset, location.endOffset), '<form action="x">');
+    });
+
+    it('Should set <body> end location to EOF when <html> is implicit', () => {
+        const html = '<body><p>hello</p>';
+        const document = parse(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const htmlEl = treeAdapter.getChildNodes(document)[0];
+        const bodyEl = treeAdapter.getChildNodes(htmlEl)[1];
+        const location = treeAdapter.getNodeSourceCodeLocation(bodyEl);
+
+        assert.strictEqual(treeAdapter.getNodeSourceCodeLocation(htmlEl), null);
+        assert.ok(location);
+        assert.strictEqual(html.substring(location.startOffset, location.endOffset), html);
+        assert.strictEqual(location.endCol, html.length + 1);
+        assert.strictEqual(location.endTag, undefined);
+    });
+
+    it('Should keep <body> end location at </html> when <html> is implicit or a fragment context', () => {
+        const html = '<body><p>hello</p></html><!-- comment -->';
+
+        const document = parse(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const docBody = treeAdapter.getChildNodes(treeAdapter.getChildNodes(document)[0])[1];
+        const docBodyLoc = treeAdapter.getNodeSourceCodeLocation(docBody);
+
+        assert.ok(docBodyLoc);
+        assert.strictEqual(html.substring(docBodyLoc.startOffset, docBodyLoc.endOffset), '<body><p>hello</p>');
+        assert.strictEqual(docBodyLoc.endTag, undefined);
+
+        const htmlContext = treeAdapter.createElement('html', htmlNs.NS.HTML, []);
+        const fragment = parseFragment(htmlContext, html, { treeAdapter, sourceCodeLocationInfo: true });
+        const fragBody = treeAdapter.getChildNodes(fragment)[1];
+        const fragBodyLoc = treeAdapter.getNodeSourceCodeLocation(fragBody);
+
+        assert.ok(fragBodyLoc);
+        assert.strictEqual(html.substring(fragBodyLoc.startOffset, fragBodyLoc.endOffset), '<body><p>hello</p>');
+        assert.strictEqual(fragBodyLoc.endTag, undefined);
+    });
+
+    it('Should set <frameset> end location to EOF when <html> is implicit or already closed', () => {
+        const implicitHtml = '<frameset><frame>';
+        const doc1 = parse(implicitHtml, { treeAdapter, sourceCodeLocationInfo: true });
+        const frameset1 = treeAdapter.getChildNodes(treeAdapter.getChildNodes(doc1)[0])[1];
+        const loc1 = treeAdapter.getNodeSourceCodeLocation(frameset1);
+
+        assert.ok(loc1);
+        assert.strictEqual(implicitHtml.substring(loc1.startOffset, loc1.endOffset), implicitHtml);
+        assert.strictEqual(loc1.endTag, undefined);
+
+        const afterHtmlEnd = '<html><head></head></html><frameset><frame>';
+        const doc2 = parse(afterHtmlEnd, { treeAdapter, sourceCodeLocationInfo: true });
+        const htmlEl2 = treeAdapter.getChildNodes(doc2)[0];
+        const frameset2 = treeAdapter.getChildNodes(htmlEl2)[1];
+        const htmlLoc2 = treeAdapter.getNodeSourceCodeLocation(htmlEl2);
+        const loc2 = treeAdapter.getNodeSourceCodeLocation(frameset2);
+
+        assert.ok(htmlLoc2?.endTag && loc2);
+        assert.strictEqual(
+            afterHtmlEnd.substring(htmlLoc2.startOffset, htmlLoc2.endOffset),
+            '<html><head></head></html>',
+        );
+        assert.strictEqual(afterHtmlEnd.substring(loc2.startOffset, loc2.endOffset), '<frameset><frame>');
+        assert.strictEqual(loc2.endTag, undefined);
+    });
+
+    it('Should set <html> endTag and end location on </html> after </frameset>', () => {
+        const html = '<html><frameset><frame></frameset></html><!-- comment -->';
+        const document = parse(html, { treeAdapter, sourceCodeLocationInfo: true });
+        const htmlEl = treeAdapter.getChildNodes(document)[0];
+        const location = treeAdapter.getNodeSourceCodeLocation(htmlEl);
+
+        assert.ok(location?.endTag);
+        assert.strictEqual(
+            html.substring(location.startOffset, location.endOffset),
+            '<html><frameset><frame></frameset></html>',
+        );
+        assert.strictEqual(html.substring(location.endTag.startOffset, location.endTag.endOffset), '</html>');
     });
 });
 
