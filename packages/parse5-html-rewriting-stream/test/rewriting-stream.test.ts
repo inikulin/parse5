@@ -396,6 +396,45 @@ describe('RewritingStream', () => {
         }),
     );
 
+    it(
+        'Should escape text when a raw text element is rewritten to a normal element',
+        createRewriterTest({
+            src: '<script><img src=x onerror=alert(1)></script>',
+            expected: '<div>&lt;img src=x onerror=alert(1)&gt;</div>',
+            assignTokenHandlers: (rewriter) => {
+                rewriter.on('startTag', (token) => {
+                    if (token.tagName === 'script') {
+                        token.tagName = 'div';
+                    }
+
+                    rewriter.emitStartTag(token);
+                });
+                rewriter.on('endTag', (token) => {
+                    if (token.tagName === 'script') {
+                        token.tagName = 'div';
+                    }
+
+                    rewriter.emitEndTag(token);
+                });
+                rewriter.on('text', (token) => rewriter.emitText(token));
+            },
+        }),
+    );
+
+    it(
+        'Should escape text emitted after the end tag of a raw text element',
+        createRewriterTest({
+            src: '<script></script>',
+            expected: '<script></script>&lt;img src=x onerror=alert(1)&gt;',
+            assignTokenHandlers: (rewriter) => {
+                rewriter.on('endTag', (token) => {
+                    rewriter.emitEndTag(token);
+                    rewriter.emitText({ text: '<img src=x onerror=alert(1)>' });
+                });
+            },
+        }),
+    );
+
     it.each([
         '<div><script>a<b&&c</script>&lt;img src=x onerror=alert(1)&gt;</div>',
         '<style></style>&lt;img src=x onerror=alert(1)&gt;',
