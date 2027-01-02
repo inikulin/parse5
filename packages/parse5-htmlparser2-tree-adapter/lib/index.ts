@@ -300,3 +300,6 @@ export const adapter: TreeAdapter<Htmlparser2TreeAdapterMap> = {
         };
     },
 };
+
+// Lets parse5 recognize this adapter. Not enumerable, so that a copy with its own methods doesn't get the tag.
+Object.defineProperty(adapter, Symbol.for('parse5.bundledTreeAdapter'), { value: true, configurable: true });
