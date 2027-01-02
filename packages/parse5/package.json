@@ -2,7 +2,7 @@
     "name": "parse5",
     "type": "module",
     "description": "HTML parser and serializer.",
-    "version": "8.1.1",
+    "version": "8.1.2",
     "author": "Ivan Nikulin <ifaaan@gmail.com> (https://github.com/inikulin)",
     "contributors": [
         "James Garbutt (https://github.com/43081j)",
@@ -51,7 +51,7 @@
         "dist/**/*.d.ts"
     ],
     "devDependencies": {
-        "parse5-htmlparser2-tree-adapter": "^8.0.0",
+        "parse5-htmlparser2-tree-adapter": "^8.0.3",
         "parse5-test-utils": "1.0.0"
     }
 }
