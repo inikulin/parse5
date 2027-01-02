@@ -25,6 +25,10 @@ const VOID_ELEMENTS = new Set<string>([
     $.WBR,
 ]);
 
+// Elements whose leading newline is dropped by the parser, so the serializer has to
+// restore it: https://html.spec.whatwg.org/multipage/parsing.html#serialising-html-fragments
+const NEWLINE_SENSITIVE_ELEMENTS = new Set<string>([$.PRE, $.TEXTAREA, $.LISTING]);
+
 function isVoidElement<T extends TreeAdapterTypeMap>(node: T['node'], options: InternalOptions<T>): boolean {
     return (
         options.treeAdapter.isElementNode(node) &&
@@ -148,11 +152,25 @@ function serializeNodes<T extends TreeAdapterTypeMap>(nodes: T['node'][], option
                 const isHtml = treeAdapter.getNamespaceURI(node) === NS.HTML;
 
                 if (!(isHtml && VOID_ELEMENTS.has(tn))) {
-                    stack.push({ nodes, index, endTag: `</${tn}>` });
-                    nodes =
+                    const children =
                         treeAdapter.getChildNodes(
                             isHtml && tn === $.TEMPLATE ? treeAdapter.getTemplateContent(node) : node,
                         ) ?? [];
+
+                    // The parser drops a newline that immediately follows the start tag of these
+                    // elements, so one has to be added back for the content to survive a round trip.
+                    if (isHtml && NEWLINE_SENSITIVE_ELEMENTS.has(tn)) {
+                        const firstChild = children[0];
+
+                        if (firstChild && treeAdapter.isTextNode(firstChild)) {
+                            if (treeAdapter.getTextNodeContent(firstChild).startsWith('\n')) {
+                                html += '\n';
+                            }
+                        }
+                    }
+
+                    stack.push({ nodes, index, endTag: `</${tn}>` });
+                    nodes = children;
                     index = 0;
                 }
             } else if (treeAdapter.isTextNode(node)) {
