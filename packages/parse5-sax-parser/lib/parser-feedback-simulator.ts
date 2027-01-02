@@ -25,6 +25,15 @@ export class ParserFeedbackSimulator implements TokenHandler {
      * whose element is the parent of the next frame's, so the current node stays known as the frames close.
      */
     private directFrames = 0;
+    /** How many HTML `template` elements are open. */
+    private templateDepth = 0;
+    /**
+     * The `templateDepth` at which each open HTML `select` element was opened. Tree construction
+     * ignores most start tags inside a `select`, so they must not switch the tokenizer state, skip
+     * a newline, or enter foreign content. A `template` inside the `select` suspends this until it
+     * closes, and a `select` inside a `template` records the deeper depth.
+     */
+    private readonly selectTemplateDepths: number[] = [];
     public inForeignContent = false;
     public skipNextNewLine = false;
     public tokenizer: Tokenizer;
@@ -108,11 +117,62 @@ export class ParserFeedbackSimulator implements TokenHandler {
         this.tokenizer.inForeignNode = this.inForeignContent;
     }
 
+    private _inSelect(): boolean {
+        return this.selectTemplateDepths[this.selectTemplateDepths.length - 1] === this.templateDepth;
+    }
+
     //Token handlers
     /** @internal */
     onStartTag(token: Token.TagToken): void {
         this.skipNextNewLine = false;
         let tn = token.tagID;
+
+        if (this._inSelect()) {
+            switch (tn) {
+                case $.SELECT: {
+                    // A nested `select` start tag is treated as its end tag.
+                    this.selectTemplateDepths.pop();
+                    this.handler.onStartTag(token);
+                    return;
+                }
+                case $.INPUT:
+                case $.KEYGEN:
+                case $.TEXTAREA:
+                case $.CAPTION:
+                case $.TABLE:
+                case $.TBODY:
+                case $.TFOOT:
+                case $.THEAD:
+                case $.TR:
+                case $.TD:
+                case $.TH: {
+                    // These close the `select` element and are then handled as usual.
+                    this.selectTemplateDepths.pop();
+                    break;
+                }
+                case $.SCRIPT:
+                case $.TEMPLATE:
+                case $.OPTION:
+                case $.OPTGROUP:
+                case $.HR: {
+                    // These are handled inside a `select` element.
+                    break;
+                }
+                default: {
+                    // Tree construction ignores the tag, so it has no tokenizer feedback.
+                    this.handler.onStartTag(token);
+                    return;
+                }
+            }
+        }
+
+        if (!this.inForeignContent) {
+            if (tn === $.SELECT) {
+                this.selectTemplateDepths.push(this.templateDepth);
+            } else if (tn === $.TEMPLATE) {
+                this.templateDepth++;
+            }
+        }
         let frames = this.namespaceStack.length;
         const ns = this.namespaceStack[frames - 1];
 
@@ -226,6 +286,27 @@ export class ParserFeedbackSimulator implements TokenHandler {
         this.skipNextNewLine = false;
         const tn = token.tagID;
         const frames = this.frameTags.length;
+
+        if (tn === $.TEMPLATE && this.templateDepth > 0) {
+            this.templateDepth--;
+            // A `select` opened inside the template closes with it.
+            while (this.selectTemplateDepths[this.selectTemplateDepths.length - 1] > this.templateDepth) {
+                this.selectTemplateDepths.pop();
+            }
+        } else if (
+            this._inSelect() &&
+            (tn === $.SELECT ||
+                tn === $.CAPTION ||
+                tn === $.TABLE ||
+                tn === $.TBODY ||
+                tn === $.TFOOT ||
+                tn === $.THEAD ||
+                tn === $.TR ||
+                tn === $.TD ||
+                tn === $.TH)
+        ) {
+            this.selectTemplateDepths.pop();
+        }
 
         if (!this.inForeignContent) {
             // Leaving an integration point: only the end tag of the element that opened the HTML frame closes it.

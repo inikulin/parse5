@@ -329,3 +329,30 @@ it.each([
     // Tree construction closes the SVG/MathML element and handles the tag as HTML, which drops the newline.
     assert.deepEqual(texts, ['x']);
 });
+
+it.each([
+    // Tree construction ignores these start tags inside a `select`, so they neither skip a
+    // leading newline nor switch the tokenizer to a raw text or RCDATA state.
+    ['pre', '<select><pre>\ntext</pre></select>', '\ntext'],
+    ['listing', '<select><listing>\ntext</listing></select>', '\ntext'],
+    ['title', '<select><title>a<b>c</title></select>', 'ac'],
+    ['style', '<select><style>a<b>c</style></select>', 'ac'],
+    ['plaintext', '<select><plaintext>a<b>c</select>tail', 'actail'],
+    // A `template` inside the `select` suspends this, and a `select` inside a `template` does not.
+    ['pre in a template in a select', '<select><template><pre>\ntext</pre></template></select>', 'text'],
+    ['pre in a select in a template', '<template><select><pre>\ntext</pre></select></template>', '\ntext'],
+    // These close the `select`, so the tags after them are handled as usual.
+    ['textarea closes a select', '<select><textarea>\ntext</textarea><pre>\nmore</pre>', 'textmore'],
+    ['input closes a select', '<select><input><pre>\ntext</pre>', 'text'],
+    ['a nested select closes a select', '<select><select><pre>\ntext</pre>', 'text'],
+    ['a table row closes a select', '<table><select><tr><td><pre>\ntext</pre></td></tr></table>', 'text'],
+])('does not apply tokenizer feedback for %s', async (_name, html, expected) => {
+    const parser = new SAXParser();
+    let text = '';
+    parser.on('text', (token) => {
+        text += token.text;
+    });
+    parser.end(html);
+    await finished(parser);
+    assert.equal(text, expected);
+});
