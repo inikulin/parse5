@@ -57,6 +57,23 @@ describe('serializer', () => {
         assert.equal(serialize(svgBr), '<div></div>');
     });
 
+    it('restores the leading newline that the parser drops in <pre>, <textarea> and <listing>', () => {
+        for (const tagName of ['pre', 'textarea', 'listing']) {
+            const serialized = serialize(parse(`<${tagName}>\n\nA</${tagName}>`));
+
+            assert.equal(serialized, `<html><head></head><body><${tagName}>\n\nA</${tagName}></body></html>`);
+
+            // The point of the extra newline: the content has to survive a round trip.
+            assert.equal(serialize(parse(serialized)), serialized);
+        }
+    });
+
+    it('does not add a newline to <pre>, <textarea> or <listing> whose first child does not start with one', () => {
+        assert.equal(serialize(parse('<pre>A</pre>')), '<html><head></head><body><pre>A</pre></body></html>');
+        // The parser drops the only newline, so there is no content left to protect.
+        assert.equal(serialize(parse('<pre>\n</pre>')), '<html><head></head><body><pre></pre></body></html>');
+    });
+
     it('serializes unknown node to empty string', () => {
         const unknown = {} as never;
         assert.strictEqual(serialize(unknown), '');
