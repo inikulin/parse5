@@ -10,6 +10,13 @@ import {
 } from 'parse5-sax-parser';
 import { escapeText, escapeAttribute } from 'entities/escape';
 
+/** Quotes a doctype identifier with the quote character it does not contain. */
+function enquoteDoctypeId(id: string): string {
+    const quote = id.includes('"') ? "'" : '"';
+
+    return quote + id + quote;
+}
+
 /**
  * Streaming [SAX](https://en.wikipedia.org/wiki/Simple_API_for_XML)-style HTML rewriter.
  * A [transform stream](https://nodejs.org/api/stream.html#stream_class_stream_transform) (which means you can pipe _through_ it, see example).
@@ -118,16 +125,16 @@ export class RewritingStream extends SAXParser {
 
     /** Emits a serialized document type token into the output stream. */
     public emitDoctype(token: Doctype): void {
-        let res = `<!DOCTYPE ${token.name}`;
+        let res = `<!DOCTYPE ${token.name ?? ''}`;
 
         if (token.publicId !== null) {
-            res += ` PUBLIC "${token.publicId}"`;
+            res += ` PUBLIC ${enquoteDoctypeId(token.publicId)}`;
         } else if (token.systemId !== null) {
             res += ' SYSTEM';
         }
 
         if (token.systemId !== null) {
-            res += ` "${token.systemId}"`;
+            res += ` ${enquoteDoctypeId(token.systemId)}`;
         }
 
         res += '>';
